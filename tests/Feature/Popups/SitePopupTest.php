@@ -206,6 +206,35 @@ class SitePopupTest extends TestCase
         ])->assertSessionHasErrors('popup');
     }
 
+    public function test_launcher_dialog_animation_and_mobile_offset_limits_are_normalized(): void
+    {
+        $popup = Popup::factory()->for($this->site)->create();
+        $payload = $this->launcherPayload($popup->public_id);
+        $payload['desktop']['look'] = ['offset_x' => 280, 'offset_y' => 40];
+        $payload['mobile']['look'] = ['offset_x' => 280, 'offset_y' => 90, 'position' => 'bottom-center'];
+        $payload['dialog'] += [
+            'animation' => 'bounce',
+            'animation_ms' => 5000,
+            'enabled' => false,
+            'mobile' => ['animation' => 'unknown', 'animation_ms' => 450],
+        ];
+
+        $this->as($this->owner)->patch(route('sites.popups.launcher', $this->site), $payload)
+            ->assertSessionHasNoErrors()->assertRedirect();
+
+        $stored = $this->site->fresh()?->floating_launcher_json;
+
+        $this->assertSame(280, $stored['desktop']['look']['offset_x']);
+        $this->assertSame(150, $stored['mobile']['look']['offset_x']);
+        $this->assertSame(90, $stored['mobile']['look']['offset_y']);
+        $this->assertSame('bounce', $stored['dialog']['animation']);
+        $this->assertSame(2000, $stored['dialog']['animation_ms']);
+        $this->assertFalse($stored['dialog']['enabled']);
+        $this->assertSame('slide_up', $stored['dialog']['mobile']['animation']);
+        $this->assertSame(450, $stored['dialog']['mobile']['animation_ms']);
+        $this->assertTrue($stored['dialog']['mobile']['enabled']);
+    }
+
     public function test_popup_launch_supports_the_verified_condition_pairs(): void
     {
         $this->assertSame(29, array_sum(array_map(count(...), PopupLaunch::OPERATORS)));
@@ -216,6 +245,43 @@ class SitePopupTest extends TestCase
                 'rules' => [['type' => 'pages', 'operator' => 'visited', 'value' => '/x']],
             ]]],
         ]));
+    }
+
+    public function test_confirmation_designs_are_normalized_per_view(): void
+    {
+        $launch = PopupLaunch::tryNormalize([
+            'auto_show' => 'auto',
+            'canvas' => [
+                'confirmation_kind' => 'replace',
+                'confirm' => [
+                    'notice' => ['confirm_on' => ['icon' => true, 'timer' => true], 'ctimer_seconds' => 500],
+                    'mobile' => [
+                        'confirm_place' => 'left',
+                        'confirm_on' => ['close' => false],
+                        'button_link' => 'javascript:alert(1)',
+                        'confirm_title' => str_repeat('я', 400),
+                    ],
+                    'replace' => ['button_link' => 'https://example.com/thanks', 'confirm_place' => 'bottom-left'],
+                ],
+            ],
+        ]);
+
+        $this->assertNotNull($launch);
+
+        $confirm = $launch['canvas']['confirm'];
+
+        $this->assertSame('replace', $launch['canvas']['confirmation_kind']);
+        // Иконка и таймер взаимоисключающие; таймер ограничен по времени.
+        $this->assertFalse($confirm['notice']['confirm_on']['icon']);
+        $this->assertTrue($confirm['notice']['confirm_on']['timer']);
+        $this->assertLessThanOrEqual(60, $confirm['notice']['ctimer_seconds']);
+        // Телефон: только «Сверху» / «Снизу», кнопка закрытия остаётся, небезопасная ссылка отброшена.
+        $this->assertSame('bottom', $confirm['mobile']['confirm_place']);
+        $this->assertTrue($confirm['mobile']['confirm_on']['close']);
+        $this->assertSame('', $confirm['mobile']['button_link']);
+        $this->assertLessThanOrEqual(160, mb_strlen($confirm['mobile']['confirm_title']));
+        $this->assertSame('https://example.com/thanks', $confirm['replace']['button_link']);
+        $this->assertSame('bottom-left', $confirm['replace']['confirm_place']);
     }
 
     /**

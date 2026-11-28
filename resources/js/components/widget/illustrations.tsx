@@ -1,41 +1,63 @@
 import type { IllustrationKind } from '@/popups/launch';
 
+/** Размеры по умолчанию для готовых иллюстраций, как в редакторе Calltouch. */
+export const ILLUSTRATION_SIZES: Record<
+    Exclude<IllustrationKind, 'upload'>,
+    { width: number; height: number }
+> = {
+    manager: { width: 107, height: 230 },
+    manager_woman: { width: 107, height: 230 },
+    night: { width: 285, height: 122 },
+};
+
 export const ILLUSTRATIONS: { value: IllustrationKind; label: string }[] = [
-    { value: 'manager', label: 'Менеджер' },
-    { value: 'manager_woman', label: 'Менеджер (девушка)' },
-    { value: 'car', label: 'Автомобиль' },
+    { value: 'upload', label: 'Загрузить файл' },
+    { value: 'manager', label: 'Мужской образ' },
+    { value: 'manager_woman', label: 'Женский образ' },
+    { value: 'night', label: 'Ночной' },
 ];
 
 export function Illustration({
     kind,
     className,
 }: {
-    kind: IllustrationKind;
+    kind: Exclude<IllustrationKind, 'upload'>;
     className?: string;
 }) {
-    if (kind === 'car') {
+    if (kind === 'night') {
         return (
             <svg
-                viewBox="0 0 160 90"
+                viewBox="0 0 285 122"
                 preserveAspectRatio="xMidYMax meet"
                 className={className}
                 aria-hidden="true"
             >
-                <path
-                    d="M8 62 L18 42 Q22 34 32 34 L58 34 L72 18 Q76 14 82 14 L116 14 Q124 14 130 22 L142 38 Q152 40 154 52 L154 66 L8 66 Z"
-                    fill="#28ADCB"
+                <ellipse
+                    cx="150"
+                    cy="112"
+                    rx="132"
+                    ry="9"
+                    fill="#E3DDD2"
+                    opacity=".85"
                 />
-                <path
-                    d="M66 36 L78 22 L112 22 L126 36 Z"
-                    fill="#E2F3F7"
-                    opacity=".9"
+                <rect x="14" y="8" width="16" height="96" fill="#1E8DA8" />
+                <rect x="14" y="8" width="16" height="10" fill="#28ADCB" />
+                <rect x="30" y="54" width="232" height="34" fill="#28ADCB" />
+                <rect x="30" y="86" width="232" height="8" fill="#1E8DA8" />
+                <rect
+                    x="34"
+                    y="40"
+                    width="64"
+                    height="18"
+                    rx="7"
+                    fill="#FFFFFF"
                 />
-                <rect x="94" y="22" width="3" height="14" fill="#28ADCB" />
-                <circle cx="42" cy="68" r="14" fill="#3F3932" />
-                <circle cx="42" cy="68" r="6" fill="#CABCAA" />
-                <circle cx="122" cy="68" r="14" fill="#3F3932" />
-                <circle cx="122" cy="68" r="6" fill="#CABCAA" />
-                <rect x="10" y="54" width="10" height="5" fill="#FFE1A0" />
+                <rect x="150" y="44" width="76" height="30" fill="#F2B544" />
+                <rect x="150" y="44" width="76" height="6" fill="#F8CE73" />
+                <rect x="262" y="48" width="12" height="52" fill="#1E8DA8" />
+                <rect x="18" y="100" width="8" height="10" fill="#3F3932" />
+                <rect x="262" y="100" width="8" height="10" fill="#3F3932" />
+                <circle cx="236" cy="22" r="9" fill="#F2B544" opacity=".9" />
             </svg>
         );
     }

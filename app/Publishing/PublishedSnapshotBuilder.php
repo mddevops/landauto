@@ -14,6 +14,7 @@ use App\Models\Form;
 use App\Models\FormField;
 use App\Models\Page;
 use App\Models\Popup;
+use App\Models\PopupMedia;
 use App\Models\Site;
 use App\Models\SiteComponent;
 use App\Models\SiteOffer;
@@ -23,6 +24,7 @@ use App\Models\SiteVehicle;
 use App\Models\VehicleColor;
 use App\Models\VehiclePhoto;
 use App\Popups\FloatingLauncher;
+use App\Popups\PopupLaunch;
 use App\Popups\PopupRuntime;
 use App\Support\SiteDesignTokens;
 use Illuminate\Support\Facades\DB;
@@ -196,6 +198,28 @@ final class PublishedSnapshotBuilder
             $manifestPopups[] = $presented;
         }
 
+        $mediaIds = [];
+
+        foreach ($popups as $popup) {
+            foreach (PopupLaunch::mediaIds($popup->launch_json) as $mediaId) {
+                $mediaIds[$mediaId] = true;
+            }
+        }
+
+        $popupMedia = $mediaIds === [] ? [] : array_values(PopupMedia::query()
+            ->where('site_id', $site->id)
+            ->whereIn('public_id', array_keys($mediaIds))
+            ->orderBy('public_id')
+            ->get()
+            ->map(fn (PopupMedia $file): array => [
+                'public_id' => $file->public_id,
+                'mime_type' => $file->mime_type,
+                'width' => $file->width,
+                'height' => $file->height,
+                'size_bytes' => $file->size_bytes,
+            ])
+            ->all());
+
         $assetIds = array_map('strval', array_keys($assets));
         sort($assetIds);
         ksort($forms);
@@ -212,6 +236,11 @@ final class PublishedSnapshotBuilder
             'popups' => $manifestPopups,
             'forms' => array_values($forms),
         ];
+
+        // Present only when a Popup design uses pictures, so other Sites keep their manifest hash.
+        if ($popupMedia !== []) {
+            $manifest['popup_media'] = $popupMedia;
+        }
 
         // Present only when enabled, so Sites without analytics keep their manifest hash.
         $metrica = $site->analyticsSettings()->first()?->publishedMetrica();
@@ -273,6 +302,10 @@ final class PublishedSnapshotBuilder
 
         foreach ($manifest['assets'] as $assetId) {
             $references[] = ['kind' => PublishedAssetKind::SiteAsset, 'public_id' => $assetId];
+        }
+
+        foreach ($manifest['popup_media'] ?? [] as $file) {
+            $references[] = ['kind' => PublishedAssetKind::PopupMedia, 'public_id' => (string) $file['public_id']];
         }
 
         $images = [];

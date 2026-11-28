@@ -37,6 +37,7 @@ import {
     LauncherIconGlyph,
 } from '@/popups/floating-launcher-button';
 import {
+    DIALOG_ANIMATIONS,
     LAUNCHER_HOVER,
     LAUNCHER_ICONS,
     LAUNCHER_IDLE,
@@ -46,6 +47,7 @@ import {
     defaultLook,
 } from '@/popups/launcher';
 import type {
+    DialogAnimation,
     DialogStyle,
     FloatingLauncher,
     LauncherDevice,
@@ -71,12 +73,13 @@ const bookmarkSlots: ScreenPosition[] = [
     'bottom-right',
 ];
 const mobileSlots: ScreenPosition[] = [
-    'top-left',
-    'top-right',
     'bottom-left',
     'bottom-center',
     'bottom-right',
 ];
+
+/** На мобильных отступ — не больше 150 px. */
+const MOBILE_OFFSET_MAX = 150;
 
 const positionLabels: Record<string, string> = {
     'top-left': 'Сверху слева',
@@ -89,6 +92,23 @@ const positionLabels: Record<string, string> = {
     'bottom-center': 'Снизу по центру',
     'bottom-right': 'Снизу справа',
 };
+
+/** Мобильный вид: три позиции внизу и отступы не больше 150 px. */
+function mobileLook(input?: Partial<LauncherLook>): LauncherLook {
+    const look = { ...defaultLook(), ...input };
+    const position = look.position.endsWith('left')
+        ? 'bottom-left'
+        : look.position.endsWith('center')
+          ? 'bottom-center'
+          : 'bottom-right';
+
+    return {
+        ...look,
+        position,
+        offset_x: Math.min(look.offset_x, MOBILE_OFFSET_MAX),
+        offset_y: Math.min(look.offset_y, MOBILE_OFFSET_MAX),
+    };
+}
 
 function complete(launcher: FloatingLauncher): FloatingLauncher {
     const base = defaultLauncher();
@@ -103,7 +123,7 @@ function complete(launcher: FloatingLauncher): FloatingLauncher {
         mobile: {
             ...base.mobile,
             ...launcher.mobile,
-            look: { ...defaultLook(), ...launcher.mobile?.look },
+            look: mobileLook(launcher.mobile?.look),
         },
         dialog: {
             ...base.dialog,
@@ -145,7 +165,9 @@ export function ButtonStudio({
             : current.variant === 'bookmark'
               ? bookmarkSlots
               : desktopCorners;
-    const dialogOn = current.hover === 'dialog';
+    const dialogStyleNow: DialogStyle =
+        device === 'desktop' ? form.data.dialog : form.data.dialog.mobile;
+    const dialogOn = dialogStyleNow.enabled;
     const phoneView = usePhoneView();
 
     function setCurrent(next: LauncherDevice) {
@@ -176,8 +198,8 @@ export function ButtonStudio({
             value: 'general',
             label:
                 device === 'desktop'
-                    ? 'Кнопка для десктопа'
-                    : 'Кнопка для мобильных',
+                    ? 'Общие настройки десктоп'
+                    : 'Общие настройки мобильный',
         },
         { value: 'button', label: 'Кнопка' },
         { value: 'dialog', label: 'Всплывающий диалог' },
@@ -189,7 +211,8 @@ export function ButtonStudio({
           ? 'middle'
           : 'bottom';
 
-    const length = 300;
+    const offsetMax = device === 'mobile' ? MOBILE_OFFSET_MAX : 300;
+    const length = offsetMax;
     const phoneModel =
         PHONE_MODELS.find((item) => item.id === phoneView.model) ??
         PHONE_MODELS[0];
@@ -206,7 +229,9 @@ export function ButtonStudio({
                 <LauncherDialog
                     dialog={form.data.dialog}
                     device="desktop"
+                    key={`${dialogStyleNow.animation}-${dialogStyleNow.animation_ms}`}
                     look={look}
+                    position={look.position}
                     showCta
                     className="absolute z-30"
                     style={{
@@ -225,8 +250,10 @@ export function ButtonStudio({
                 >
                     <LauncherDialog
                         dialog={form.data.dialog}
+                        key={`${dialogStyleNow.animation}-${dialogStyleNow.animation_ms}`}
                         device={dialogLook}
                         look={look}
+                        position={look.position}
                         showCta
                     />
                 </div>
@@ -312,7 +339,7 @@ export function ButtonStudio({
                         <PanelHead
                             caption={
                                 mode === 'general'
-                                    ? 'Общие настройки'
+                                    ? 'Настройки виджета'
                                     : 'Настройки элемента'
                             }
                             title=""
@@ -338,6 +365,20 @@ export function ButtonStudio({
                                 popup={form.data.popup}
                                 popups={popups}
                                 dialogOn={dialogOn}
+                                onDialogOn={(enabled) =>
+                                    form.setData('dialog', {
+                                        ...form.data.dialog,
+                                        ...(device === 'desktop'
+                                            ? { enabled }
+                                            : {
+                                                  mobile: {
+                                                      ...form.data.dialog
+                                                          .mobile,
+                                                      enabled,
+                                                  },
+                                              }),
+                                    })
+                                }
                                 onPopup={(popup) =>
                                     form.setData('popup', popup || null)
                                 }
@@ -351,7 +392,9 @@ export function ButtonStudio({
                                             'bookmark'
                                                 ? 'standard'
                                                 : form.data.desktop.variant,
-                                        look: { ...form.data.desktop.look },
+                                        look: mobileLook(
+                                            form.data.desktop.look,
+                                        ),
                                     })
                                 }
                             />
@@ -438,6 +481,7 @@ export function ButtonStudio({
                                         value={look.offset_y}
                                         length={length}
                                         reversed={vertical === 'bottom'}
+                                        max={offsetMax}
                                         boxSide={horizontal}
                                         boxAlign={
                                             vertical === 'top' ? 'start' : 'end'
@@ -465,6 +509,7 @@ export function ButtonStudio({
                                         value={look.offset_x}
                                         length={length}
                                         reversed={horizontal === 'right'}
+                                        max={offsetMax}
                                         boxSide={
                                             vertical === 'top'
                                                 ? 'above'
@@ -711,6 +756,7 @@ function GeneralPanel({
     popup,
     popups,
     dialogOn,
+    onDialogOn,
     onPopup,
     onCurrent,
     onLook,
@@ -723,6 +769,7 @@ function GeneralPanel({
     popup: string | null;
     popups: { public_id: string; name: string }[];
     dialogOn: boolean;
+    onDialogOn: (enabled: boolean) => void;
     onPopup: (popup: string) => void;
     onCurrent: (next: LauncherDevice) => void;
     onLook: (patch: Partial<LauncherLook>) => void;
@@ -907,12 +954,7 @@ function GeneralPanel({
                 <BlockToggle
                     label="Всплывающий диалог"
                     checked={dialogOn}
-                    onChange={() =>
-                        onCurrent({
-                            ...current,
-                            hover: dialogOn ? 'none' : 'dialog',
-                        })
-                    }
+                    onChange={() => onDialogOn(!dialogOn)}
                 />
             </CtSection>
             <CtSection title="Шрифты" help>
@@ -1324,6 +1366,31 @@ function DialogPanel({
                         />
                     ))}
                 </div>
+            </CtSection>
+            <CtSection title="Анимация появления и скрытия">
+                <CtField label="Эффект">
+                    <CtSelect
+                        value={style.animation}
+                        options={DIALOG_ANIMATIONS.map(([value, label]) => ({
+                            value,
+                            label,
+                        }))}
+                        ariaLabel="Анимация появления и скрытия диалога"
+                        onChange={(value) =>
+                            set('animation', value as DialogAnimation)
+                        }
+                    />
+                </CtField>
+                {style.animation !== 'none' && (
+                    <NumberField
+                        label="Длительность"
+                        value={style.animation_ms}
+                        min={100}
+                        max={2000}
+                        suffix="мс"
+                        onChange={(value) => set('animation_ms', value)}
+                    />
+                )}
             </CtSection>
         </div>
     );

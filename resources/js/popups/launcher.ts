@@ -119,8 +119,22 @@ function hexWithAlpha(hex: string, opacity: number): string {
     return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${alpha})`;
 }
 
+export const DIALOG_ANIMATIONS = [
+    ['none', 'Без анимации'],
+    ['fade', 'Плавное появление'],
+    ['slide_up', 'Снизу вверх'],
+    ['slide_down', 'Сверху вниз'],
+    ['slide_side', 'Сбоку'],
+    ['zoom', 'Увеличение из точки'],
+    ['bounce', 'Пружина'],
+] as const;
+
+export type DialogAnimation = (typeof DIALOG_ANIMATIONS)[number][0];
+
 /** Внешний вид диалога у кнопки: свой для десктопа и для мобильных. */
 export type DialogStyle = {
+    /** Диалог сам открывается через «Время до открытия» (иначе — только по наведению). */
+    enabled: boolean;
     title_size: number;
     title_line: number;
     subtitle_size: number;
@@ -133,6 +147,8 @@ export type DialogStyle = {
     pad_right: number;
     pad_top: number;
     pad_bottom: number;
+    animation: DialogAnimation;
+    animation_ms: number;
 };
 
 export type FloatingLauncher = {
@@ -171,6 +187,7 @@ export const dialogStyle = (kind: 'desktop' | 'mobile'): DialogStyle => {
     const mobile = kind === 'mobile';
 
     return {
+        enabled: true,
         title_size: mobile ? 18 : 19,
         title_line: 24,
         subtitle_size: 14,
@@ -183,6 +200,8 @@ export const dialogStyle = (kind: 'desktop' | 'mobile'): DialogStyle => {
         pad_right: mobile ? 16 : 25,
         pad_top: mobile ? 16 : 18,
         pad_bottom: mobile ? 16 : 15,
+        animation: mobile ? 'slide_up' : 'zoom',
+        animation_ms: 300,
     };
 };
 

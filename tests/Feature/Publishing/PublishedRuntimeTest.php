@@ -12,6 +12,7 @@ use App\Models\Catalog\AutoMark;
 use App\Models\Catalog\AutoSeries;
 use App\Models\Form;
 use App\Models\Page;
+use App\Models\PopupMedia;
 use App\Models\PublishedVersion;
 use App\Models\Site;
 use App\Models\SiteAsset;
@@ -154,6 +155,37 @@ class PublishedRuntimeTest extends TestCase
         $this->assertNull($foreign->active_published_version_id);
     }
 
+    public function test_popup_pictures_are_published_with_the_version_and_served_only_when_referenced(): void
+    {
+        $used = $this->popupMedia();
+        $unused = $this->popupMedia();
+        $this->popup->forceFill(['launch_json' => ['canvas' => [
+            'appearance' => ['media_file' => $used->public_id],
+            'confirm' => ['replace' => ['icon_file' => $used->public_id]],
+        ]]])->save();
+
+        $version = $this->publish()->version;
+        $this->assertNotNull($version);
+
+        $this->assertSame([$used->public_id], array_column($version->public_manifest_json['popup_media'], 'public_id'));
+        $payload = $version->pages()->firstOrFail()->hydration_json['popups'][0];
+        $this->assertSame(
+            "__landflow_base__/_landflow/popup-media/{$version->public_id}/{$used->public_id}",
+            $payload['media'][$used->public_id]['url'] ?? null,
+        );
+        $this->assertArrayNotHasKey($unused->public_id, (array) $payload['media']);
+        $this->assertSame('', $payload['media'][$used->public_id]['name']);
+
+        $this->visit("/_landflow/popup-media/{$version->public_id}/{$used->public_id}")
+            ->assertOk()
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('Content-Type', 'image/png');
+        $this->visit("/_landflow/popup-media/{$version->public_id}/{$unused->public_id}")->assertNotFound();
+
+        $foreign = Site::factory()->create();
+        $this->onPublicHost(fn () => $this->get("http://localhost/{$foreign->public_number}/_landflow/popup-media/{$version->public_id}/{$used->public_id}"))->assertNotFound();
+    }
+
     public function test_a_published_vehicle_photo_survives_removal_and_vehicle_deletion(): void
     {
         $v1 = $this->publish()->version;
@@ -279,6 +311,21 @@ class PublishedRuntimeTest extends TestCase
         $hero = $this->hero();
         $hero->forceFill(['state_json' => [...$hero->state_json, 'title' => $title]])->save();
         $this->offer->forceFill(['price_minor' => $price])->save();
+    }
+
+    private function popupMedia(): PopupMedia
+    {
+        $media = new PopupMedia(['original_name' => 'photo.png']);
+        $media->public_id = $media->newUniqueId();
+        $media->path = "popup-media/{$this->site->public_id}/{$media->public_id}.png";
+        $media->mime_type = 'image/png';
+        $media->size_bytes = 10;
+        $media->width = 10;
+        $media->height = 10;
+        $media->site()->associate($this->site)->save();
+        Storage::disk(PopupMedia::DISK)->put($media->path, 'png-bytes');
+
+        return $media;
     }
 
     private function asset(): SiteAsset

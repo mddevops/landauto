@@ -3,9 +3,11 @@ import { XIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { DesignTokens } from '@/blocks/design';
 import type { FormRuntime } from '@/blocks/form';
+import type { PopupMediaFile } from '@/components/widget/popup-media';
 import type { PopupLaunch } from '@/popups/launch';
 import { SiteTheme } from '@/blocks/theme';
 import { cn } from '@/lib/utils';
+import { RichText } from '@/popups/rich-text';
 
 /** Presentation-only Popup from the backend runtime payload (D-035). */
 export type PopupRuntime = {
@@ -20,6 +22,8 @@ export type PopupRuntime = {
     show_close_button: boolean;
     mobile_fullscreen: boolean;
     launch?: PopupLaunch;
+    /** Картинки дизайна: по public_id, с адресом для этой страницы. */
+    media?: Record<string, PopupMediaFile>;
     /** Attached active Form; the Popup only presents it. */
     form: FormRuntime | null;
 };
@@ -103,11 +107,11 @@ export function PopupView({
                                 popup.title === null && 'sr-only',
                             )}
                         >
-                            {popup.title ?? popup.name}
+                            <RichText text={popup.title ?? popup.name} />
                         </DialogPrimitive.Title>
                         {popup.text && (
                             <DialogPrimitive.Description className="text-sm whitespace-pre-line text-neutral-600">
-                                {popup.text}
+                                <RichText text={popup.text} />
                             </DialogPrimitive.Description>
                         )}
                         {children}

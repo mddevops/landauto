@@ -3,9 +3,11 @@ import { Phone, SquareStack } from 'lucide-react';
 import { useState } from 'react';
 import type { DesignTokens } from '@/blocks/design';
 import type { Choice } from '@/components/platform/form-fields';
+import type { FormChoice } from '@/popups/form-binding';
 import type { ManagedPopup } from '@/components/popups/popup-settings-dialog';
 import { Button } from '@/components/ui/button';
 import { ButtonStudio } from '@/components/widget/button-studio';
+import type { PopupMediaFile } from '@/components/widget/popup-media';
 import { PopupStudio } from '@/components/widget/popup-studio';
 import { dashboard } from '@/routes';
 import { designer } from '@/routes/sites';
@@ -16,7 +18,8 @@ type WidgetIndexProps = {
     design: DesignTokens;
     launcher: FloatingLauncher;
     popups: ManagedPopup[];
-    forms: Choice[];
+    media: Record<string, PopupMediaFile>;
+    forms: FormChoice[];
     choices: {
         sizes: Choice[];
         animations: Choice[];
@@ -33,6 +36,7 @@ export default function WidgetIndex({
     site,
     launcher,
     popups,
+    media,
     forms,
     can,
 }: WidgetIndexProps) {
@@ -60,6 +64,7 @@ export default function WidgetIndex({
                 <PopupStudio
                     sitePublicId={site.public_id}
                     popup={screen.popup}
+                    media={media}
                     forms={forms}
                     onBack={home}
                 />

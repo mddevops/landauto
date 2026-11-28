@@ -1,25 +1,53 @@
-import { Trash2 } from 'lucide-react';
+import { SlidersHorizontal, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import type { Choice } from '@/components/platform/form-fields';
 import {
-    BlockToggle,
     CornerIcon,
     CtButton,
     CtCheckbox,
     CtColor,
     CtField,
     CtIconChoice,
-    CtInput,
     CtNumber,
     CtSection,
     CtSelect,
+    CtTextarea,
     LabeledSelect,
     LockToggle,
     NumberField,
     RadiusIcon,
 } from '@/components/widget/ct';
-import { ILLUSTRATIONS } from '@/components/widget/illustrations';
+import {
+    ILLUSTRATIONS,
+    ILLUSTRATION_SIZES,
+} from '@/components/widget/illustrations';
+import {
+    AlignIcon,
+    ButtonPanel,
+    CallTimeExtras,
+    ConsentPanel,
+    CopyrightPanel,
+    FieldPanel,
+    TextPanel,
+    TimerPanel,
+    alignChoices,
+    textPatch,
+    textView,
+} from '@/components/widget/popup-element-panels';
+import { MAX_POPUP_WIDTH, MEDIA_MIN } from '@/components/widget/popup-canvas';
+import type { ConfirmView } from '@/components/widget/popup-canvas';
+import { ElementList } from '@/components/widget/popup-element-list';
+import { liveTargets } from '@/components/widget/popup-live';
+import { MediaUpload } from '@/components/widget/popup-media';
 import { cn } from '@/lib/utils';
+import { FIELD_KEYS } from '@/popups/design';
+import type { CustomBlock, FieldDesign, FieldKey } from '@/popups/design';
+import { unreachableFields } from '@/popups/form-binding';
+import type { FormChoice } from '@/popups/form-binding';
+import {
+    ConfirmIconPanel,
+    ConfirmTimerPanel,
+} from '@/components/widget/popup-confirm-panels';
+import { confirmClose } from '@/popups/launch';
 import type {
     CanvasBlock,
     ConfirmBlock,
@@ -45,11 +73,12 @@ export const adjustable: { key: CanvasBlock; label: string }[] = [
 ];
 
 export const staticBlocks: { key: CanvasBlock; label: string }[] = [
+    { key: 'media', label: 'Картинка' },
+    { key: 'promo_timer', label: 'Таймер акции' },
     { key: 'image', label: 'Иллюстрация на форме' },
     { key: 'backdrop', label: 'Задний план' },
     { key: 'close', label: 'Кнопка закрытия' },
     { key: 'ad_label', label: 'Маркировка рекламы' },
-    { key: 'promo_timer', label: 'Таймер акции' },
 ];
 
 export const blockNames: Record<string, string> = Object.fromEntries(
@@ -96,28 +125,59 @@ function PositionIcon({ x, y }: { x: number; y: number }) {
     );
 }
 
+/** Подсказка под выбором формы: заявка не сохранится или поле формы не показано на попапе. */
+function formWarning(
+    forms: FormChoice[],
+    formId: string,
+    canvas: PopupCanvas,
+): string | null {
+    if (formId === '') {
+        return 'Без формы заявки с попапа не сохраняются: выберите форму.';
+    }
+
+    const fields = forms.find((choice) => choice.value === formId)?.fields;
+
+    if (!fields) {
+        return null;
+    }
+
+    const missing = new Set([
+        ...unreachableFields(
+            fields,
+            liveTargets(canvas.appearance, canvas.desktop_blocks),
+            canvas.desktop_blocks.consent,
+        ),
+        ...unreachableFields(
+            fields,
+            liveTargets(canvas.appearance_mobile, canvas.mobile_blocks),
+            canvas.mobile_blocks.consent,
+        ),
+    ]);
+
+    return missing.size === 0
+        ? null
+        : `Обязательные поля формы не показаны на попапе: ${[...missing].join(', ')}. Включите их или сделайте необязательными в форме, иначе заявка не отправится.`;
+}
 export function DataPanel({
     formId,
     forms,
     launch,
     device,
-    mobileFullscreen,
     onForm,
-    onFullscreen,
     onLaunch,
     onPreset,
     onToggle,
+    onSelect,
 }: {
     formId: string;
-    forms: Choice[];
+    forms: FormChoice[];
     launch: PopupLaunch;
     device: 'desktop' | 'mobile';
-    mobileFullscreen: boolean;
     onForm: (value: string) => void;
-    onFullscreen: (value: boolean) => void;
     onLaunch: (launch: PopupLaunch) => void;
     onPreset: (preset: string) => void;
     onToggle: (key: CanvasBlock) => void;
+    onSelect: (key: string) => void;
 }) {
     const canvas = launch.canvas;
     const appearance =
@@ -126,6 +186,8 @@ export function DataPanel({
         device === 'desktop' ? canvas.desktop_blocks : canvas.mobile_blocks;
     const scenario =
         device === 'desktop' ? canvas.desktop_scenario : canvas.mobile_scenario;
+
+    const formNote = formWarning(forms, formId, canvas);
 
     function setCanvas(next: PopupCanvas, extra: Partial<PopupLaunch> = {}) {
         onLaunch({ ...launch, ...extra, canvas: next });
@@ -161,13 +223,6 @@ export function DataPanel({
 
         setCanvas({ ...canvas, [field]: value }, extra);
     }
-
-    const shownAdjustable =
-        device === 'mobile'
-            ? adjustable.filter(
-                  (block) => block.key !== 'logo' && block.key !== 'title',
-              )
-            : adjustable;
 
     return (
         <div className="pb-4">
@@ -322,45 +377,26 @@ export function DataPanel({
                         </option>
                     ))}
                 </LabeledSelect>
-            </div>
-            <CtSection title="Элементы на форме" help>
-                <p className="-mb-2 pl-6 text-sm text-[#746A5D]">
-                    Регулируемые блоки
-                </p>
-                <div className="grid gap-3 pl-6">
-                    {shownAdjustable.map((block) => (
-                        <BlockToggle
-                            key={block.key}
-                            label={block.label}
-                            checked={blocks[block.key]}
-                            disabled={lockedBlocks.has(block.key)}
-                            onChange={() => onToggle(block.key)}
-                        />
-                    ))}
-                </div>
-                <p className="-mb-2 pl-6 text-sm text-[#746A5D]">Статичные</p>
-                <div className="grid gap-3 pl-6">
-                    {staticBlocks.map((block) => (
-                        <BlockToggle
-                            key={block.key}
-                            label={block.label}
-                            checked={blocks[block.key]}
-                            onChange={() => onToggle(block.key)}
-                        />
-                    ))}
-                </div>
-                <div>
-                    <CtButton
-                        tone="brown"
-                        disabled
-                        title="Свои блоки на форму пока добавить нельзя"
+                {formNote && (
+                    <p
+                        role="status"
+                        className="text-xs leading-snug text-amber-700"
                     >
-                        + Добавить блок
-                    </CtButton>
-                </div>
-            </CtSection>
+                        {formNote}
+                    </p>
+                )}
+            </div>
+            <ElementList
+                device={device}
+                blocks={blocks}
+                appearance={appearance}
+                lockedBlocks={lockedBlocks}
+                onToggle={onToggle}
+                onAppearance={setAppearance}
+                onSelect={onSelect}
+            />
             <CtSection title="Внешний вид">
-                {device === 'desktop' ? (
+                {device === 'desktop' && (
                     <CtField label="Расположение формы на экране">
                         <CtIconChoice
                             label="Расположение формы на экране"
@@ -375,31 +411,20 @@ export function DataPanel({
                             }))}
                         />
                     </CtField>
-                ) : (
-                    <LabeledSelect
-                        label="Расположение формы на экране"
-                        value={mobileFullscreen ? 'fullscreen' : 'bottom'}
-                        onChange={(value) =>
-                            onFullscreen(value === 'fullscreen')
-                        }
-                    >
-                        <option value="bottom">Снизу экрана</option>
-                        <option value="fullscreen">На весь экран</option>
-                    </LabeledSelect>
                 )}
                 <div className="grid grid-cols-2 gap-3">
                     <NumberField
                         label="Ширина формы"
                         value={canvas.width}
-                        min={240}
-                        max={640}
+                        min={260}
+                        max={1200}
                         onChange={(width) => setCanvas({ ...canvas, width })}
                     />
                     <NumberField
                         label="Высота формы"
                         value={appearance.height}
-                        min={80}
-                        max={900}
+                        min={92}
+                        max={600}
                         badge={appearance.height_auto ? 'Авто' : undefined}
                         onBadge={() =>
                             setAppearance({
@@ -512,14 +537,16 @@ export function DataPanel({
                     max={20}
                     onChange={(border_width) => setAppearance({ border_width })}
                 />
-                <CtField label="Фоновое изображение формы" help>
-                    <span
-                        className="flex h-8 items-center justify-between border border-[#8F9496] bg-[#F0F0F0] px-2 text-sm text-[#8F9496]"
-                        title="Загрузка изображений появится позже"
-                    >
-                        Загрузите картинку или видео
-                    </span>
-                </CtField>
+                <MediaUpload
+                    label="Фоновое изображение формы"
+                    help
+                    variant="input"
+                    hint={false}
+                    value={appearance.background_file}
+                    onChange={(background_file) =>
+                        setAppearance({ background_file })
+                    }
+                />
             </CtSection>
             <CtSection>
                 <CtField label="Цветовая тема" help>
@@ -631,46 +658,108 @@ function RadiusPresets({
     );
 }
 
+const CONFIRM_ADJUSTABLE: Record<ConfirmView, ConfirmBlock[]> = {
+    notice: ['icon', 'timer', 'title', 'subtitle'],
+    replace: [
+        'icon',
+        'timer',
+        'title',
+        'subtitle',
+        'logo',
+        'button',
+        'copyright',
+    ],
+    mobile: ['icon', 'title', 'subtitle', 'button', 'copyright'],
+};
+
+const CONFIRM_STATIC: Record<ConfirmView, ConfirmBlock[]> = {
+    notice: ['close'],
+    replace: ['media', 'background', 'close'],
+    mobile: ['media', 'close'],
+};
+
+export const CONFIRM_LABELS: Record<ConfirmBlock, string> = {
+    icon: 'Иконка',
+    timer: 'Таймер',
+    title: 'Заголовок',
+    subtitle: 'Подзаголовок',
+    logo: 'Логотип',
+    button: 'Кнопка',
+    copyright: 'Копирайт',
+    media: 'Картинка',
+    background: 'Задний план',
+    close: 'Кнопка закрытия',
+};
+
+const mobilePlaces = [
+    { value: 'top', label: 'Сверху', y: 1 },
+    { value: 'bottom', label: 'Снизу', y: 10 },
+] as const;
+
+/** Общие настройки подтверждения заявки для выбранного вида и устройства. */
 export function ConfirmationPanel({
     canvas,
-    appearance,
-    device,
+    design,
+    view,
     onCanvas,
-    onAppearance,
+    onDesign,
+    onSelect,
 }: {
     canvas: PopupCanvas;
-    appearance: PopupAppearance;
-    device: 'desktop' | 'mobile';
+    design: PopupAppearance;
+    view: ConfirmView;
     onCanvas: (canvas: PopupCanvas) => void;
-    onAppearance: (appearance: PopupAppearance) => void;
+    onDesign: (patch: Partial<PopupAppearance>) => void;
+    onSelect: (key: string) => void;
 }) {
-    const blocks = canvas.confirm_blocks;
-    const rows: { key: ConfirmBlock; label: string }[] =
-        canvas.confirmation_kind === 'notice'
-            ? [
-                  { key: 'icon', label: 'Иконка' },
-                  { key: 'timer', label: 'Таймер' },
-                  { key: 'title', label: 'Заголовок' },
-                  { key: 'subtitle', label: 'Подзаголовок' },
-                  { key: 'close', label: 'Кнопка закрытия' },
-              ]
-            : [
-                  { key: 'icon', label: 'Иконка' },
-                  { key: 'timer', label: 'Таймер' },
-                  { key: 'title', label: 'Заголовок' },
-                  { key: 'subtitle', label: 'Подзаголовок' },
-                  { key: 'logo', label: 'Логотип' },
-                  { key: 'button', label: 'Кнопка' },
-                  { key: 'copyright', label: 'Копирайт' },
-                  { key: 'image', label: 'Иллюстрация на форме' },
-                  { key: 'background', label: 'Задний план' },
-                  { key: 'close', label: 'Кнопка закрытия' },
-              ];
+    const on = design.confirm_on;
+    const mobile = view === 'mobile';
+    const replace = view === 'replace';
+    const close = confirmClose(design);
+    const toggle = (key: ConfirmBlock) =>
+        onDesign({ confirm_on: { ...on, [key]: !on[key] } });
+    const row = (key: ConfirmBlock) => {
+        // Иконка и таймер занимают одно место: включить второй можно, выключив первый.
+        const other =
+            key === 'icon' ? 'timer' : key === 'timer' ? 'icon' : null;
+        const blocked = other !== null && on[other] && !on[key];
+
+        return (
+            <li
+                key={key}
+                className="group flex min-h-7 items-center gap-1 pr-1 pl-5 hover:bg-[#F7F7F7]"
+            >
+                <CtCheckbox
+                    label={CONFIRM_LABELS[key]}
+                    hint={
+                        blocked && other
+                            ? `Включен элемент «${CONFIRM_LABELS[other]}»`
+                            : undefined
+                    }
+                    checked={on[key]}
+                    disabled={blocked || key === 'close'}
+                    onCheckedChange={() => toggle(key)}
+                />
+                <button
+                    type="button"
+                    aria-label={`Настроить: ${CONFIRM_LABELS[key]}`}
+                    className="ml-auto flex shrink-0 items-center gap-1.5 text-sm text-[#8F9496] opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 hover:text-[#3DAFCC] focus-visible:opacity-100"
+                    onClick={() => onSelect(key)}
+                >
+                    Настроить
+                    <SlidersHorizontal
+                        className="size-3.5"
+                        aria-hidden="true"
+                    />
+                </button>
+            </li>
+        );
+    };
 
     return (
         <div className="pb-4">
             <div className="grid gap-4 pb-5">
-                {device === 'desktop' && (
+                {!mobile && (
                     <LabeledSelect
                         label="Вид подтверждения"
                         value={canvas.confirmation_kind}
@@ -690,115 +779,287 @@ export function ConfirmationPanel({
                 )}
                 <LabeledSelect
                     label="Сценарий закрытия формы"
-                    value={canvas.close_scenario}
-                    onChange={(close_scenario) =>
-                        onCanvas({
-                            ...canvas,
-                            close_scenario:
-                                close_scenario === 'manual' ? 'manual' : 'auto',
+                    value={design.confirm_close_scenario}
+                    onChange={(confirm_close_scenario) =>
+                        onDesign({
+                            confirm_close_scenario:
+                                confirm_close_scenario === 'manual'
+                                    ? 'manual'
+                                    : 'auto',
                         })
                     }
                 >
                     <option value="auto">Автоматически</option>
                     <option value="manual">Вручную</option>
                 </LabeledSelect>
-                {canvas.close_scenario === 'auto' && (
-                    <NumberField
-                        label="Закрывать форму через"
-                        value={canvas.close_after_seconds}
-                        min={1}
-                        max={30}
-                        suffix="сек"
-                        onChange={(close_after_seconds) =>
-                            onCanvas({ ...canvas, close_after_seconds })
-                        }
-                    />
+                {close.auto && (
+                    <CtField label="Закрывать форму через" className="w-52">
+                        <CtNumber
+                            value={close.seconds}
+                            min={1}
+                            max={60}
+                            suffix="сек"
+                            ariaLabel="Закрывать форму через"
+                            disabled={on.timer}
+                            onChange={(confirm_close_after) =>
+                                onDesign({ confirm_close_after })
+                            }
+                        />
+                    </CtField>
                 )}
             </div>
             <CtSection title="Элементы на форме" help>
-                <div className="grid gap-3 pl-6">
-                    {rows.map((block) => (
-                        <BlockToggle
-                            key={block.key}
-                            label={block.label}
-                            checked={blocks[block.key]}
-                            disabled={block.key === 'close'}
-                            onChange={() =>
-                                onCanvas({
-                                    ...canvas,
-                                    confirm_blocks: {
-                                        ...blocks,
-                                        [block.key]: !blocks[block.key],
-                                    },
+                <p className="-mb-2 pl-5 text-sm text-[#746A5D]">
+                    Регулируемые блоки
+                </p>
+                <ul className="grid gap-1" aria-label="Регулируемые блоки">
+                    {CONFIRM_ADJUSTABLE[view].map(row)}
+                </ul>
+                <p className="-mb-2 pl-5 text-sm text-[#746A5D]">
+                    Статичные блоки
+                </p>
+                <ul className="grid gap-1" aria-label="Статичные блоки">
+                    {CONFIRM_STATIC[view].map(row)}
+                </ul>
+            </CtSection>
+            <CtSection title="Внешний вид">
+                {mobile && (
+                    <CtField label="Расположение формы на экране">
+                        <CtIconChoice
+                            label="Расположение формы на экране"
+                            value={
+                                design.confirm_place === 'top'
+                                    ? 'top'
+                                    : 'bottom'
+                            }
+                            onChange={(confirm_place) =>
+                                onDesign({ confirm_place })
+                            }
+                            items={mobilePlaces.map((item) => ({
+                                value: item.value,
+                                label: item.label,
+                                icon: <PositionIcon x={5} y={item.y} />,
+                            }))}
+                        />
+                    </CtField>
+                )}
+                {replace && (
+                    <CtField label="Расположение формы на экране">
+                        <CtIconChoice
+                            label="Расположение формы на экране"
+                            value={
+                                design.confirm_place === 'top' ||
+                                design.confirm_place === 'bottom'
+                                    ? 'bottom-right'
+                                    : design.confirm_place
+                            }
+                            onChange={(confirm_place) =>
+                                onDesign({ confirm_place })
+                            }
+                            items={formPositions.map((item) => ({
+                                value: item.value,
+                                label: item.label,
+                                icon: <PositionIcon x={item.x} y={item.y} />,
+                            }))}
+                        />
+                    </CtField>
+                )}
+                {!mobile && (
+                    <div className="grid grid-cols-2 gap-3">
+                        <NumberField
+                            label="Ширина"
+                            value={design.confirm_width}
+                            min={180}
+                            max={640}
+                            onChange={(confirm_width) =>
+                                onDesign({ confirm_width })
+                            }
+                        />
+                        <NumberField
+                            label="Высота"
+                            value={design.confirm_height}
+                            min={80}
+                            max={800}
+                            badge={
+                                design.confirm_height_auto ? 'Авто' : undefined
+                            }
+                            onBadge={() =>
+                                onDesign({
+                                    confirm_height_auto:
+                                        !design.confirm_height_auto,
+                                })
+                            }
+                            onChange={(confirm_height) =>
+                                onDesign({
+                                    confirm_height,
+                                    confirm_height_auto: false,
                                 })
                             }
                         />
-                    ))}
+                    </div>
+                )}
+                <div className="grid grid-cols-2 gap-3">
+                    <div className="grid gap-2">
+                        <NumberField
+                            label="Скругление формы"
+                            value={design.confirm_radius}
+                            min={0}
+                            max={40}
+                            onChange={(confirm_radius) =>
+                                onDesign({ confirm_radius })
+                            }
+                        />
+                        <RadiusPresets
+                            label="Форма углов формы"
+                            value={design.confirm_radius}
+                            onChange={(confirm_radius) =>
+                                onDesign({ confirm_radius })
+                            }
+                        />
+                    </div>
+                    {view !== 'notice' && (
+                        <div className="grid gap-2">
+                            <NumberField
+                                label="Скругление элементов"
+                                value={design.confirm_element_radius}
+                                min={0}
+                                max={40}
+                                onChange={(confirm_element_radius) =>
+                                    onDesign({ confirm_element_radius })
+                                }
+                            />
+                            <RadiusPresets
+                                label="Форма углов элементов"
+                                value={design.confirm_element_radius}
+                                onChange={(confirm_element_radius) =>
+                                    onDesign({ confirm_element_radius })
+                                }
+                            />
+                        </div>
+                    )}
                 </div>
             </CtSection>
-            <CtSection title="Внешний вид">
-                <div className="grid grid-cols-2 gap-3">
-                    <NumberField
-                        label="Ширина"
-                        value={appearance.confirm_width}
-                        min={180}
-                        max={640}
-                        onChange={(confirm_width) =>
-                            onAppearance({ ...appearance, confirm_width })
-                        }
-                    />
-                    <NumberField
-                        label="Высота"
-                        value={appearance.confirm_height}
-                        min={80}
-                        max={800}
-                        badge={
-                            appearance.confirm_height_auto ? 'Авто' : undefined
-                        }
-                        onBadge={() =>
-                            onAppearance({
-                                ...appearance,
-                                confirm_height_auto:
-                                    !appearance.confirm_height_auto,
-                            })
-                        }
-                        onChange={(confirm_height) =>
-                            onAppearance({
-                                ...appearance,
-                                confirm_height,
-                                confirm_height_auto: false,
-                            })
-                        }
-                    />
-                </div>
-                <NumberField
-                    label="Скругление формы"
-                    value={appearance.confirm_radius}
-                    min={0}
-                    max={40}
-                    onChange={(confirm_radius) =>
-                        onAppearance({ ...appearance, confirm_radius })
-                    }
+            <CtSection title="Фон">
+                <CtCheckbox
+                    label="Использовать градиент фона"
+                    checked={design.gradient}
+                    onCheckedChange={(gradient) => onDesign({ gradient })}
                 />
+                <CtField
+                    label={design.gradient ? 'Цвет градиента' : 'Цвет фона'}
+                >
+                    <div className="grid grid-cols-2 gap-3">
+                        <CtColor
+                            label="Цвет фона"
+                            color={design.color_from}
+                            opacity={design.opacity_from}
+                            compact
+                            onColor={(color_from) => onDesign({ color_from })}
+                            onOpacity={(opacity_from) =>
+                                onDesign({ opacity_from })
+                            }
+                        />
+                        {design.gradient && (
+                            <CtColor
+                                label="Второй цвет градиента"
+                                color={design.color_to}
+                                opacity={design.opacity_to}
+                                compact
+                                onColor={(color_to) => onDesign({ color_to })}
+                                onOpacity={(opacity_to) =>
+                                    onDesign({ opacity_to })
+                                }
+                            />
+                        )}
+                    </div>
+                </CtField>
+                {design.gradient && (
+                    <NumberField
+                        label="Угол градиента"
+                        value={design.angle}
+                        min={0}
+                        max={360}
+                        suffix="°"
+                        onChange={(angle) => onDesign({ angle })}
+                    />
+                )}
+                <CtField label="Цвет обводки">
+                    <CtColor
+                        label="Цвет обводки"
+                        color={design.border_color}
+                        opacity={design.border_opacity}
+                        onColor={(border_color) => onDesign({ border_color })}
+                        onOpacity={(border_opacity) =>
+                            onDesign({ border_opacity })
+                        }
+                    />
+                </CtField>
+                <NumberField
+                    label="Толщина обводки"
+                    value={design.border_width}
+                    min={0}
+                    max={20}
+                    onChange={(border_width) => onDesign({ border_width })}
+                />
+                {replace && (
+                    <MediaUpload
+                        label="Фоновое изображение формы"
+                        help
+                        variant="input"
+                        hint={false}
+                        value={design.background_file}
+                        onChange={(background_file) =>
+                            onDesign({ background_file })
+                        }
+                    />
+                )}
+            </CtSection>
+            <CtSection title="Шрифты" help>
+                <p className="flex h-8 items-center bg-[#F0F0F0] px-2 text-sm">
+                    Arial
+                </p>
+                <CtField label="Шрифт по умолчанию">
+                    <CtSelect
+                        value="arial"
+                        options={[{ value: 'arial', label: 'Arial' }]}
+                        ariaLabel="Шрифт по умолчанию"
+                        onChange={() => undefined}
+                    />
+                </CtField>
+            </CtSection>
+            <CtSection title="Отступы внутри формы">
+                <div className="grid grid-cols-2 gap-x-3 gap-y-4">
+                    {(
+                        [
+                            ['pad_left', 'Левый'],
+                            ['pad_right', 'Правый'],
+                            ['pad_top', 'Верхний'],
+                            ['pad_bottom', 'Нижний'],
+                        ] as const
+                    ).map(([key, label]) => (
+                        <NumberField
+                            key={key}
+                            label={label}
+                            value={design[key]}
+                            min={0}
+                            max={80}
+                            onChange={(value) => onDesign({ [key]: value })}
+                        />
+                    ))}
+                </div>
             </CtSection>
         </div>
     );
 }
 
-const alignChoices = [
-    { value: 'left', label: 'Слева' },
-    { value: 'center', label: 'По центру' },
-    { value: 'right', label: 'Справа' },
-] as const;
-
-function AlignIcon({ side }: { side: 'left' | 'center' | 'right' }) {
+function VerticalIcon({ side }: { side: 'top' | 'center' | 'bottom' }) {
     return (
         <svg viewBox="0 0 16 16" className="size-4" aria-hidden="true">
             <rect
-                x={side === 'left' ? 1 : side === 'center' ? 5.5 : 10}
-                y="3"
-                width="5"
-                height="10"
+                x="3"
+                y={side === 'top' ? 1 : side === 'center' ? 5.5 : 10}
+                width="10"
+                height="5"
                 fill="currentColor"
             />
         </svg>
@@ -838,121 +1099,208 @@ function CornerChoice({
 }
 
 export function ElementPanel({
-    selected,
+    selected: pickedKey,
+    confirm,
     title,
     text,
     appearance,
     onTitle,
     onText,
     onAppearance,
+    onClose,
+    device,
+    formWidth,
+    formHeight,
 }: {
+    device: 'desktop' | 'mobile';
+    formWidth: number;
+    formHeight: number;
     selected: string;
+    /** Подтверждение заявки: панели работают с его собственным оформлением. */
+    confirm?: ConfirmView;
     title: string;
     text: string;
     appearance: PopupAppearance;
     onTitle: (value: string) => void;
     onText: (value: string) => void;
     onAppearance: (appearance: PopupAppearance) => void;
+    onClose: () => void;
 }) {
+    const selected =
+        confirm && pickedKey === 'background' ? 'backdrop' : pickedKey;
     const [locked, setLocked] = useState({ image: true, backdrop: true });
     const patch = (next: Partial<PopupAppearance>) =>
         onAppearance({ ...appearance, ...next });
 
-    if (selected === 'title') {
+    const setField = (key: FieldKey, next: Partial<FieldDesign>) =>
+        patch({
+            fields: {
+                ...appearance.fields,
+                [key]: { ...appearance.fields[key], ...next },
+            },
+        });
+    const applyToAll = (source: FieldKey) => {
+        const origin = appearance.fields[source];
+        const own = [
+            'label_text',
+            'placeholder',
+            'required',
+            'options',
+            'orient',
+            'margin_left',
+            'margin_right',
+            'margin_top',
+            'margin_bottom',
+        ] as const;
+        const fields = { ...appearance.fields };
+
+        for (const key of FIELD_KEYS) {
+            if (key === source) {
+                continue;
+            }
+
+            const target = { ...origin, ...fields[key] };
+
+            fields[key] = {
+                ...origin,
+                ...Object.fromEntries(own.map((name) => [name, target[name]])),
+            } as FieldDesign;
+        }
+
+        patch({ fields });
+    };
+
+    if (selected === 'title' || selected === 'subtitle') {
         return (
-            <div className="grid gap-4 pb-4">
-                <CtField label="Текст заголовка" htmlFor="el-title">
-                    <CtInput
-                        id="el-title"
-                        value={title}
-                        maxLength={160}
-                        onChange={(event) => onTitle(event.target.value)}
-                    />
-                </CtField>
-                <CtSection title="Настройки" first>
-                    <NumberField
-                        label="Размер"
-                        value={appearance.title_size}
-                        min={10}
-                        max={48}
-                        onChange={(title_size) => patch({ title_size })}
-                    />
-                    <CtField label="Цвет шрифта">
-                        <CtColor
-                            label="Цвет шрифта"
-                            color={appearance.title_color}
-                            showOpacity={false}
-                            onColor={(title_color) => patch({ title_color })}
-                        />
-                    </CtField>
-                </CtSection>
-                <CtSection title="Выравнивание в блоке">
-                    <CtIconChoice
-                        label="Выравнивание в блоке"
-                        value={appearance.title_align}
-                        onChange={(title_align) => patch({ title_align })}
-                        items={alignChoices.map((item) => ({
-                            value: item.value,
-                            label: item.label,
-                            icon: <AlignIcon side={item.value} />,
-                        }))}
-                    />
-                </CtSection>
-            </div>
+            <TextPanel
+                label={
+                    selected === 'title'
+                        ? 'Текст заголовка'
+                        : 'Текст подзаголовка'
+                }
+                text={selected === 'title' ? title : text}
+                maxLength={selected === 'title' ? 160 : 2000}
+                design={textView(appearance, selected)}
+                onText={selected === 'title' ? onTitle : onText}
+                onDesign={(next) => patch(textPatch(selected, next))}
+                centered={confirm === 'mobile'}
+            />
         );
     }
 
-    if (selected === 'subtitle') {
+    if ((FIELD_KEYS as readonly string[]).includes(selected)) {
+        const key = selected as FieldKey;
+
         return (
-            <div className="grid gap-4 pb-4">
-                <CtField label="Текст подзаголовка" htmlFor="el-text">
-                    <CtInput
-                        id="el-text"
-                        value={text}
-                        maxLength={2000}
-                        onChange={(event) => onText(event.target.value)}
-                    />
-                </CtField>
-                <NumberField
-                    label="Размер"
-                    value={appearance.subtitle_size}
-                    min={10}
-                    max={32}
-                    onChange={(subtitle_size) => patch({ subtitle_size })}
+            <FieldPanel
+                design={appearance.fields[key]}
+                kind={key === 'department' ? 'department' : 'field'}
+                locked={key === 'phone'}
+                onDesign={(next) => setField(key, next)}
+                onApplyAll={() => applyToAll(key)}
+            />
+        );
+    }
+
+    const custom = appearance.custom.find((block) => block.id === selected);
+
+    if (custom) {
+        const setCustom = (next: Partial<CustomBlock>) =>
+            patch({
+                custom: appearance.custom.map((block) =>
+                    block.id === custom.id ? { ...block, ...next } : block,
+                ),
+            });
+        const remove = () => {
+            patch({
+                custom: appearance.custom.filter(
+                    (block) => block.id !== custom.id,
+                ),
+                order: appearance.order.filter((key) => key !== custom.id),
+            });
+            onClose();
+        };
+
+        return custom.kind === 'text' ? (
+            <div className="grid gap-4">
+                <TextPanel
+                    label="Текст блока"
+                    text={custom.text.text}
+                    maxLength={500}
+                    design={custom.text}
+                    onText={(value) =>
+                        setCustom({ text: { ...custom.text, text: value } })
+                    }
+                    onDesign={(next) =>
+                        setCustom({ text: { ...custom.text, ...next } })
+                    }
                 />
+                <button
+                    type="button"
+                    className="inline-flex w-fit items-center gap-1.5 pb-4 text-sm text-[#8F9496] hover:text-red-600"
+                    onClick={remove}
+                >
+                    <Trash2 className="size-4" aria-hidden="true" />
+                    Удалить блок
+                </button>
             </div>
+        ) : (
+            <FieldPanel
+                design={custom.field}
+                kind={custom.kind === 'select' ? 'select' : 'input'}
+                onDesign={(next) =>
+                    setCustom({ field: { ...custom.field, ...next } })
+                }
+                onRemove={remove}
+            />
         );
     }
 
     if (selected === 'button') {
         return (
-            <div className="grid gap-4 pb-4">
-                <CtField label="Текст на кнопке" htmlFor="el-button">
-                    <CtInput
-                        id="el-button"
-                        value={appearance.button_label}
-                        maxLength={40}
-                        onChange={(event) =>
-                            patch({ button_label: event.target.value })
-                        }
-                    />
-                </CtField>
-                <NumberField
-                    label="Высота кнопки"
-                    value={appearance.button_height}
-                    min={24}
-                    max={80}
-                    onChange={(button_height) => patch({ button_height })}
-                />
-                <CtField label="Цвет фона">
-                    <CtColor
-                        label="Цвет фона кнопки"
-                        color={appearance.button_color}
-                        showOpacity={false}
-                        onColor={(button_color) => patch({ button_color })}
-                    />
-                </CtField>
-            </div>
+            <ButtonPanel
+                appearance={appearance}
+                onPatch={patch}
+                confirm={
+                    confirm
+                        ? confirm === 'mobile'
+                            ? 'mobile'
+                            : 'desktop'
+                        : undefined
+                }
+            />
+        );
+    }
+
+    if (selected === 'icon' && confirm) {
+        return (
+            <ConfirmIconPanel
+                appearance={appearance}
+                onPatch={patch}
+                margins={confirm !== 'notice'}
+            />
+        );
+    }
+
+    if (selected === 'timer' && confirm) {
+        return <ConfirmTimerPanel appearance={appearance} onPatch={patch} />;
+    }
+
+    if (selected === 'consent') {
+        return <ConsentPanel appearance={appearance} onPatch={patch} />;
+    }
+
+    if (selected === 'copyright') {
+        return <CopyrightPanel appearance={appearance} onPatch={patch} />;
+    }
+
+    if (selected === 'promo_timer') {
+        return (
+            <TimerPanel
+                appearance={appearance}
+                onPatch={patch}
+                device={device}
+            />
         );
     }
 
@@ -980,7 +1328,22 @@ export function ElementPanel({
                         }
                     />
                 </CtField>
+                <CallTimeExtras
+                    appearance={appearance}
+                    onPatch={patch}
+                    part="orient"
+                />
                 <CtSection title="Настройки">
+                    <CtField label="Шрифт">
+                        <CtSelect
+                            value="default"
+                            ariaLabel="Шрифт"
+                            options={[
+                                { value: 'default', label: 'По умолчанию' },
+                            ]}
+                            onChange={() => undefined}
+                        />
+                    </CtField>
                     <div className="grid grid-cols-2 gap-3">
                         <NumberField
                             label="Размер"
@@ -1046,6 +1409,11 @@ export function ElementPanel({
                         }))}
                     />
                 </CtSection>
+                <CallTimeExtras
+                    appearance={appearance}
+                    onPatch={patch}
+                    part="margins"
+                />
             </div>
         );
     }
@@ -1067,14 +1435,36 @@ export function ElementPanel({
                             value: item.value,
                             label: item.label,
                         }))}
-                        onChange={(illustration_kind) =>
+                        onChange={(value) => {
+                            const illustration_kind =
+                                value as PopupAppearance['illustration_kind'];
+
                             patch({
-                                illustration_kind:
-                                    illustration_kind as PopupAppearance['illustration_kind'],
-                            })
-                        }
+                                illustration_kind,
+                                ...(illustration_kind === 'upload'
+                                    ? {}
+                                    : {
+                                          illustration_width:
+                                              ILLUSTRATION_SIZES[
+                                                  illustration_kind
+                                              ].width,
+                                          illustration_height:
+                                              ILLUSTRATION_SIZES[
+                                                  illustration_kind
+                                              ].height,
+                                      }),
+                            });
+                        }}
                     />
                 </CtField>
+                {appearance.illustration_kind === 'upload' && (
+                    <MediaUpload
+                        value={appearance.illustration_file}
+                        onChange={(illustration_file) =>
+                            patch({ illustration_file })
+                        }
+                    />
+                )}
                 <div className="flex items-start gap-2">
                     <NumberField
                         label="Ширина"
@@ -1168,25 +1558,397 @@ export function ElementPanel({
         );
     }
 
+    if (selected === 'logo') {
+        return (
+            <div className="grid gap-4 pb-4">
+                <MediaUpload
+                    label="Загрузить логотип"
+                    help
+                    value={appearance.logo_media}
+                    onChange={(logo_media) => patch({ logo_media })}
+                />
+                <NumberField
+                    label="Непрозрачность"
+                    value={appearance.logo_opacity}
+                    min={0}
+                    max={100}
+                    suffix="%"
+                    onChange={(logo_opacity) => patch({ logo_opacity })}
+                />
+                <CtSection title="Выравнивание в блоке">
+                    <CtIconChoice
+                        label="Выравнивание в блоке"
+                        value={appearance.logo_align}
+                        onChange={(logo_align) => patch({ logo_align })}
+                        items={alignChoices.map((item) => ({
+                            value: item.value,
+                            label: item.label,
+                            icon: <AlignIcon side={item.value} />,
+                        }))}
+                    />
+                </CtSection>
+                <CtSection title="Внешние отступы">
+                    <div className="grid grid-cols-2 gap-x-3 gap-y-4">
+                        {(
+                            [
+                                ['logo_margin_left', 'Левый'],
+                                ['logo_margin_right', 'Правый'],
+                                ['logo_margin_top', 'Верхний'],
+                                ['logo_margin_bottom', 'Нижний'],
+                            ] as const
+                        ).map(([key, label]) => (
+                            <NumberField
+                                key={key}
+                                label={label}
+                                value={appearance[key]}
+                                min={0}
+                                max={100}
+                                onChange={(value) => patch({ [key]: value })}
+                            />
+                        ))}
+                    </div>
+                </CtSection>
+            </div>
+        );
+    }
+
+    if (selected === 'media') {
+        const mediaMax = Math.max(MEDIA_MIN, MAX_POPUP_WIDTH - formWidth);
+
+        return (
+            <div className="grid gap-4 pb-4">
+                <MediaUpload
+                    buttonLabel="Добавить картинку"
+                    value={appearance.media_file}
+                    onChange={(media_file) => patch({ media_file })}
+                />
+                <div className="grid grid-cols-2 gap-3">
+                    <CtField label="Расположение" htmlFor="el-media-position">
+                        <CtSelect
+                            id="el-media-position"
+                            value={appearance.media_position}
+                            ariaLabel="Расположение"
+                            options={
+                                device === 'mobile'
+                                    ? [
+                                          { value: 'left', label: 'Сверху' },
+                                          { value: 'right', label: 'Снизу' },
+                                      ]
+                                    : [
+                                          {
+                                              value: 'left',
+                                              label: 'Слева от формы',
+                                          },
+                                          {
+                                              value: 'right',
+                                              label: 'Справа от формы',
+                                          },
+                                      ]
+                            }
+                            onChange={(media_position) =>
+                                patch({
+                                    media_position:
+                                        media_position === 'right'
+                                            ? 'right'
+                                            : 'left',
+                                })
+                            }
+                        />
+                    </CtField>
+                    <NumberField
+                        label="Непрозрачность"
+                        value={appearance.media_opacity}
+                        min={0}
+                        max={100}
+                        suffix=""
+                        onChange={(media_opacity) => patch({ media_opacity })}
+                    />
+                </div>
+                <CtSection title="Размеры">
+                    <div className="grid grid-cols-2 gap-3">
+                        {device === 'desktop' ? (
+                            <>
+                                <NumberField
+                                    label="Ширина"
+                                    value={Math.min(
+                                        appearance.media_width,
+                                        mediaMax,
+                                    )}
+                                    min={MEDIA_MIN}
+                                    max={mediaMax}
+                                    suffix=""
+                                    onChange={(media_width) =>
+                                        patch({ media_width })
+                                    }
+                                />
+                                <NumberField
+                                    label="Высота"
+                                    value={formHeight}
+                                    min={MEDIA_MIN}
+                                    max={600}
+                                    suffix=""
+                                    badge="Авто"
+                                    onChange={() => undefined}
+                                />
+                            </>
+                        ) : (
+                            <NumberField
+                                label="Высота"
+                                value={appearance.media_height}
+                                min={MEDIA_MIN}
+                                max={600}
+                                suffix=""
+                                onChange={(media_height) =>
+                                    patch({ media_height })
+                                }
+                            />
+                        )}
+                    </div>
+                </CtSection>
+                <CtSection title="Выравнивание в блоке">
+                    <div className="grid grid-cols-2 gap-3">
+                        <CtIconChoice
+                            label="Выравнивание по горизонтали"
+                            value={appearance.media_align_x}
+                            onChange={(media_align_x) =>
+                                patch({ media_align_x })
+                            }
+                            items={alignChoices.map((item) => ({
+                                value: item.value,
+                                label: item.label,
+                                icon: <AlignIcon side={item.value} />,
+                            }))}
+                        />
+                        <CtIconChoice
+                            label="Выравнивание по вертикали"
+                            value={appearance.media_align_y}
+                            onChange={(media_align_y) =>
+                                patch({ media_align_y })
+                            }
+                            items={(
+                                [
+                                    ['top', 'Сверху'],
+                                    ['center', 'По центру'],
+                                    ['bottom', 'Снизу'],
+                                ] as const
+                            ).map(([value, label]) => ({
+                                value,
+                                label,
+                                icon: <VerticalIcon side={value} />,
+                            }))}
+                        />
+                    </div>
+                </CtSection>
+            </div>
+        );
+    }
+
+    if (selected === 'close') {
+        const filled = appearance.close_variant === 'filled';
+        const image = appearance.close_variant === 'image';
+
+        return (
+            <div className="grid gap-4 pb-4">
+                <CtField label="Вариант кнопки" htmlFor="el-close-variant">
+                    <CtSelect
+                        id="el-close-variant"
+                        value={appearance.close_variant}
+                        ariaLabel="Вариант кнопки"
+                        options={[
+                            { value: 'filled', label: 'Крестик с фоном' },
+                            { value: 'plain', label: 'Крестик без фона' },
+                            { value: 'image', label: 'Загрузить картинку' },
+                        ]}
+                        onChange={(close_variant) =>
+                            patch({
+                                close_variant:
+                                    close_variant === 'filled' ||
+                                    close_variant === 'image'
+                                        ? close_variant
+                                        : 'plain',
+                            })
+                        }
+                    />
+                </CtField>
+                {image && (
+                    <MediaUpload
+                        buttonLabel="Загрузить картинку"
+                        value={appearance.close_file}
+                        onChange={(close_file) => patch({ close_file })}
+                    />
+                )}
+                <div className="grid grid-cols-2 gap-3">
+                    <div className="grid gap-1">
+                        <NumberField
+                            label="Размер кнопки"
+                            value={appearance.close_size}
+                            min={8}
+                            max={48}
+                            onChange={(close_size) => patch({ close_size })}
+                        />
+                        <p
+                            aria-hidden="true"
+                            className="flex justify-between text-[10px] text-[#8F9496]"
+                        >
+                            <span>S</span>
+                            <span>M</span>
+                            <span>L</span>
+                        </p>
+                    </div>
+                    {filled && (
+                        <div className="grid gap-2">
+                            <NumberField
+                                label="Радиус скругления"
+                                value={appearance.close_radius}
+                                min={0}
+                                max={24}
+                                onChange={(close_radius) =>
+                                    patch({ close_radius })
+                                }
+                            />
+                            <RadiusPresets
+                                label="Форма углов кнопки"
+                                value={appearance.close_radius}
+                                onChange={(close_radius) =>
+                                    patch({ close_radius })
+                                }
+                            />
+                        </div>
+                    )}
+                </div>
+                {!image && (
+                    <div className="grid grid-cols-2 gap-3">
+                        <CtField label="Крестик">
+                            <CtColor
+                                label="Крестик"
+                                color={appearance.close_color}
+                                opacity={appearance.close_color_opacity}
+                                onColor={(close_color) =>
+                                    patch({ close_color })
+                                }
+                                onOpacity={(close_color_opacity) =>
+                                    patch({ close_color_opacity })
+                                }
+                            />
+                        </CtField>
+                        <CtField label="Крестик при наведении">
+                            <CtColor
+                                label="Крестик при наведении"
+                                color={appearance.close_hover_color}
+                                opacity={appearance.close_hover_opacity}
+                                onColor={(close_hover_color) =>
+                                    patch({ close_hover_color })
+                                }
+                                onOpacity={(close_hover_opacity) =>
+                                    patch({ close_hover_opacity })
+                                }
+                            />
+                        </CtField>
+                        {filled && (
+                            <>
+                                <CtField label="Фон">
+                                    <CtColor
+                                        label="Фон"
+                                        color={appearance.close_bg_color}
+                                        opacity={appearance.close_bg_opacity}
+                                        onColor={(close_bg_color) =>
+                                            patch({ close_bg_color })
+                                        }
+                                        onOpacity={(close_bg_opacity) =>
+                                            patch({ close_bg_opacity })
+                                        }
+                                    />
+                                </CtField>
+                                <CtField label="Фон при наведении">
+                                    <CtColor
+                                        label="Фон при наведении"
+                                        color={appearance.close_bg_hover_color}
+                                        opacity={
+                                            appearance.close_bg_hover_opacity
+                                        }
+                                        onColor={(close_bg_hover_color) =>
+                                            patch({ close_bg_hover_color })
+                                        }
+                                        onOpacity={(close_bg_hover_opacity) =>
+                                            patch({ close_bg_hover_opacity })
+                                        }
+                                    />
+                                </CtField>
+                            </>
+                        )}
+                    </div>
+                )}
+                <CtSection title="Расположение кнопки">
+                    <div className="grid grid-cols-2 gap-3">
+                        <NumberField
+                            label="Горизонтальный сдвиг"
+                            value={appearance.close_x}
+                            min={-100}
+                            max={200}
+                            onChange={(close_x) => patch({ close_x })}
+                        />
+                        <NumberField
+                            label="Вертикальный сдвиг"
+                            value={appearance.close_y}
+                            min={-100}
+                            max={200}
+                            onChange={(close_y) => patch({ close_y })}
+                        />
+                    </div>
+                </CtSection>
+            </div>
+        );
+    }
+
+    if (selected === 'ad_label') {
+        return (
+            <div className="grid gap-4 pb-4">
+                <CtField label="Текст маркировки" htmlFor="el-ad-text">
+                    <CtTextarea
+                        id="el-ad-text"
+                        value={appearance.ad_text}
+                        maxLength={500}
+                        rows={3}
+                        placeholder="Здесь будет отображаться информация о рекламодателе и ИНН"
+                        onChange={(event) =>
+                            patch({ ad_text: event.target.value })
+                        }
+                    />
+                </CtField>
+            </div>
+        );
+    }
+
     if (selected === 'backdrop') {
         return (
             <div className="grid gap-4 pb-4">
-                <CtField label="Картинка или видео" htmlFor="el-backdrop">
+                <CtField label="Картинка" htmlFor="el-backdrop">
                     <CtSelect
                         id="el-backdrop"
-                        value="circle"
-                        ariaLabel="Картинка или видео"
+                        value={
+                            appearance.backdrop_shape === 'image'
+                                ? 'upload'
+                                : 'circle'
+                        }
+                        ariaLabel="Картинка"
                         options={[
                             { value: 'circle', label: 'Круг' },
-                            {
-                                value: 'upload',
-                                label: 'Загрузить файл',
-                                disabled: true,
-                            },
+                            { value: 'upload', label: 'Загрузить файл' },
                         ]}
-                        onChange={() => undefined}
+                        onChange={(value) =>
+                            patch({
+                                backdrop_shape:
+                                    value === 'upload' ? 'image' : 'circle',
+                            })
+                        }
                     />
                 </CtField>
+                {appearance.backdrop_shape === 'image' && (
+                    <MediaUpload
+                        value={appearance.backdrop_file}
+                        onChange={(backdrop_file) => patch({ backdrop_file })}
+                    />
+                )}
                 <div className="flex items-start gap-2">
                     <NumberField
                         label="Ширина"
@@ -1223,55 +1985,63 @@ export function ElementPanel({
                         }
                     />
                 </div>
-                <CtCheckbox
-                    label="Использовать градиент фона"
-                    checked={appearance.backdrop_gradient}
-                    onCheckedChange={(backdrop_gradient) =>
-                        patch({ backdrop_gradient })
-                    }
-                />
-                <div className="grid gap-1.5">
-                    <p className="text-sm">Цвет градиента</p>
-                    <div className="grid grid-cols-2 gap-3">
-                        <CtColor
-                            label="Первый цвет"
-                            color={appearance.backdrop_from}
-                            opacity={appearance.backdrop_from_opacity}
-                            onColor={(backdrop_from) =>
-                                patch({ backdrop_from })
-                            }
-                            onOpacity={(backdrop_from_opacity) =>
-                                patch({ backdrop_from_opacity })
+                {appearance.backdrop_shape !== 'image' && (
+                    <>
+                        <CtCheckbox
+                            label="Использовать градиент фона"
+                            checked={appearance.backdrop_gradient}
+                            onCheckedChange={(backdrop_gradient) =>
+                                patch({ backdrop_gradient })
                             }
                         />
-                        <CtColor
-                            label="Второй цвет"
-                            color={appearance.backdrop_to}
-                            opacity={appearance.backdrop_to_opacity}
-                            onColor={(backdrop_to) => patch({ backdrop_to })}
-                            onOpacity={(backdrop_to_opacity) =>
-                                patch({ backdrop_to_opacity })
-                            }
-                        />
-                    </div>
-                </div>
-                <div className="flex items-end gap-3">
-                    <span
-                        className="block h-8 flex-1"
-                        style={{
-                            background: `linear-gradient(90deg, ${appearance.backdrop_to}, ${appearance.backdrop_from})`,
-                        }}
-                    />
-                    <CtNumber
-                        className="w-24"
-                        value={appearance.backdrop_angle}
-                        min={0}
-                        max={360}
-                        suffix="°"
-                        ariaLabel="Угол градиента заднего плана"
-                        onChange={(backdrop_angle) => patch({ backdrop_angle })}
-                    />
-                </div>
+                        <div className="grid gap-1.5">
+                            <p className="text-sm">Цвет градиента</p>
+                            <div className="grid grid-cols-2 gap-3">
+                                <CtColor
+                                    label="Первый цвет"
+                                    color={appearance.backdrop_from}
+                                    opacity={appearance.backdrop_from_opacity}
+                                    onColor={(backdrop_from) =>
+                                        patch({ backdrop_from })
+                                    }
+                                    onOpacity={(backdrop_from_opacity) =>
+                                        patch({ backdrop_from_opacity })
+                                    }
+                                />
+                                <CtColor
+                                    label="Второй цвет"
+                                    color={appearance.backdrop_to}
+                                    opacity={appearance.backdrop_to_opacity}
+                                    onColor={(backdrop_to) =>
+                                        patch({ backdrop_to })
+                                    }
+                                    onOpacity={(backdrop_to_opacity) =>
+                                        patch({ backdrop_to_opacity })
+                                    }
+                                />
+                            </div>
+                        </div>
+                        <div className="flex items-end gap-3">
+                            <span
+                                className="block h-8 flex-1"
+                                style={{
+                                    background: `linear-gradient(90deg, ${appearance.backdrop_to}, ${appearance.backdrop_from})`,
+                                }}
+                            />
+                            <CtNumber
+                                className="w-24"
+                                value={appearance.backdrop_angle}
+                                min={0}
+                                max={360}
+                                suffix="°"
+                                ariaLabel="Угол градиента заднего плана"
+                                onChange={(backdrop_angle) =>
+                                    patch({ backdrop_angle })
+                                }
+                            />
+                        </div>
+                    </>
+                )}
                 <CtSection title="Расположение заднего плана">
                     <CornerChoice
                         label="Расположение заднего плана"

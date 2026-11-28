@@ -103,7 +103,9 @@ export function StudioFrame({
     onDiscard,
     wide = false,
     toolbar,
+    panelKey,
 }: {
+    panelKey?: string;
     title: string;
     onTitle?: (title: string) => void;
     onBack: () => void;
@@ -122,6 +124,11 @@ export function StudioFrame({
 }) {
     const [renaming, setRenaming] = useState(false);
     const [confirming, setConfirming] = useState(false);
+    const panelScroll = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        panelScroll.current?.scrollTo({ top: 0 });
+    }, [panelKey]);
 
     return (
         <div className="relative flex min-h-[calc(100svh-4rem)] flex-1 bg-[#E7DFD5] text-[#1F282C]">
@@ -202,7 +209,10 @@ export function StudioFrame({
             </div>
             {!wide && (
                 <aside className="flex w-full shrink-0 flex-col bg-white shadow-[-6px_0_10px_-4px_rgba(63,57,50,0.22)] lg:sticky lg:top-0 lg:h-svh lg:w-[430px]">
-                    <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-4">
+                    <div
+                        ref={panelScroll}
+                        className="min-h-0 flex-1 overflow-y-auto px-4 pt-4"
+                    >
                         {panel}
                     </div>
                     <PanelFooter

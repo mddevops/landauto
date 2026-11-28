@@ -1,3 +1,6 @@
+import { defaultElementDesign } from '@/popups/design';
+import type { ElementDesign } from '@/popups/design';
+
 export const AUTO_DELAY_SECONDS = 8;
 
 export const CONDITION_TYPES = [
@@ -75,6 +78,7 @@ export const CANVAS_BLOCKS = [
     'ad_label',
     'promo_timer',
     'backdrop',
+    'media',
 ] as const;
 
 export const CONFIRM_BLOCKS = [
@@ -82,13 +86,40 @@ export const CONFIRM_BLOCKS = [
     'timer',
     'title',
     'subtitle',
-    'close',
+    'logo',
     'button',
     'copyright',
-    'image',
-    'logo',
+    'media',
     'background',
+    'close',
 ] as const;
+
+/** Иконки подтверждения: контурный и залитый вариант каждого образа. */
+export const CONFIRM_ICONS = [
+    'circle_line',
+    'circle_fill',
+    'phone_line',
+    'phone_fill',
+    'envelope_line',
+    'envelope_fill',
+    'message_line',
+    'message_fill',
+    'check_line',
+    'check_fill',
+    'badge_line',
+    'badge_fill',
+] as const;
+
+export type ConfirmIcon = (typeof CONFIRM_ICONS)[number] | 'upload';
+export type ConfirmKind = 'notice' | 'replace';
+export type ConfirmPlace =
+    | 'left'
+    | 'center'
+    | 'bottom-left'
+    | 'bottom-center'
+    | 'bottom-right'
+    | 'top'
+    | 'bottom';
 
 export type CanvasBlock = (typeof CANVAS_BLOCKS)[number];
 export type ConfirmBlock = (typeof CONFIRM_BLOCKS)[number];
@@ -105,7 +136,7 @@ export type FormPosition =
     | 'bottom-center'
     | 'bottom-right';
 
-export type PopupAppearance = {
+type BaseAppearance = {
     height: number;
     height_auto: boolean;
     gradient: boolean;
@@ -141,7 +172,7 @@ export type PopupAppearance = {
     illustration_corner: Corner;
     illustration_x: number;
     illustration_y: number;
-    backdrop_shape: 'circle';
+    backdrop_shape: 'circle' | 'image';
     backdrop_width: number;
     backdrop_height: number;
     backdrop_gradient: boolean;
@@ -160,12 +191,71 @@ export type PopupAppearance = {
     call_time_bullet_color: string;
     call_time_link_color: string;
     call_time_align: 'left' | 'center' | 'right';
+    logo_media: string | null;
+    logo_opacity: number;
+    logo_align: 'left' | 'center' | 'right';
+    logo_margin_left: number;
+    logo_margin_right: number;
+    logo_margin_top: number;
+    logo_margin_bottom: number;
+    media_file: string | null;
+    media_position: 'left' | 'right';
+    media_opacity: number;
+    media_width: number;
+    media_height: number;
+    media_align_x: 'left' | 'center' | 'right';
+    media_align_y: 'top' | 'center' | 'bottom';
+    illustration_file: string | null;
+    backdrop_file: string | null;
+    background_file: string | null;
+    close_variant: 'filled' | 'plain' | 'image';
+    close_file: string | null;
+    close_size: number;
+    close_radius: number;
+    close_color: string;
+    close_color_opacity: number;
+    close_hover_color: string;
+    close_hover_opacity: number;
+    close_bg_color: string;
+    close_bg_opacity: number;
+    close_bg_hover_color: string;
+    close_bg_hover_opacity: number;
+    close_x: number;
+    close_y: number;
+    ad_text: string;
+    // Подтверждение заявки: у каждого вида и устройства своя копия настроек.
+    confirm_on: Record<ConfirmBlock, boolean>;
+    confirm_close_scenario: 'auto' | 'manual';
+    confirm_close_after: number;
+    confirm_place: ConfirmPlace;
+    confirm_title: string;
+    confirm_subtitle: string;
+    icon_style: ConfirmIcon;
+    icon_file: string | null;
+    icon_color: string;
+    icon_opacity: number;
+    icon_width: number;
+    icon_height: number;
+    icon_margin_top: number;
+    icon_margin_bottom: number;
+    ctimer_seconds: number;
+    ctimer_color: string;
+    ctimer_opacity: number;
+    ctimer_size: number;
+    ctimer_font_size: number;
+    button_link: string;
+    button_stretch: boolean;
+    button_pad_x: number;
+    button_pad_y: number;
 };
 
+export type PopupAppearance = BaseAppearance & ElementDesign;
+
 export type Corner = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
-export type IllustrationKind = 'manager' | 'manager_woman' | 'car';
+export type IllustrationKind = 'upload' | 'manager' | 'manager_woman' | 'night';
 
 export const defaultAppearance = (): PopupAppearance => ({
+    ...defaultElementDesign(),
     height: 296,
     height_auto: true,
     gradient: false,
@@ -220,7 +310,173 @@ export const defaultAppearance = (): PopupAppearance => ({
     call_time_bullet_color: '#C76EEC',
     call_time_link_color: '#28ADCB',
     call_time_align: 'left',
+    logo_media: null,
+    logo_opacity: 100,
+    logo_align: 'left',
+    logo_margin_left: 0,
+    logo_margin_right: 0,
+    logo_margin_top: 0,
+    logo_margin_bottom: 5,
+    media_file: null,
+    media_position: 'left',
+    media_opacity: 100,
+    media_width: 381,
+    media_height: 381,
+    media_align_x: 'center',
+    media_align_y: 'center',
+    illustration_file: null,
+    backdrop_file: null,
+    background_file: null,
+    close_variant: 'plain',
+    close_file: null,
+    close_size: 16,
+    close_radius: 8,
+    close_color: '#CABCAA',
+    close_color_opacity: 100,
+    close_hover_color: '#2D2C2C',
+    close_hover_opacity: 100,
+    close_bg_color: '#CABCAA',
+    close_bg_opacity: 20,
+    close_bg_hover_color: '#2D2C2C',
+    close_bg_hover_opacity: 20,
+    close_x: 12,
+    close_y: 12,
+    ad_text: '',
+    confirm_on: confirmBlocks('notice'),
+    confirm_close_scenario: 'auto',
+    confirm_close_after: 5,
+    confirm_place: 'bottom-right',
+    confirm_title: 'Заявка принята',
+    confirm_subtitle: 'Мы скоро вам перезвоним с номера {Телефон}',
+    icon_style: 'phone_fill',
+    icon_file: null,
+    icon_color: '#FFFFFF',
+    icon_opacity: 80,
+    icon_width: 50,
+    icon_height: 50,
+    icon_margin_top: 0,
+    icon_margin_bottom: 0,
+    ctimer_seconds: 25,
+    ctimer_color: '#FFFFFF',
+    ctimer_opacity: 80,
+    ctimer_size: 50,
+    ctimer_font_size: 24,
+    button_link: '',
+    button_stretch: true,
+    button_pad_x: 24,
+    button_pad_y: 13,
 });
+
+/** Включённые элементы подтверждения по умолчанию. */
+function confirmBlocks(
+    kind: ConfirmKind | 'mobile',
+): Record<ConfirmBlock, boolean> {
+    const on: ConfirmBlock[] =
+        kind === 'replace'
+            ? ['icon', 'title', 'subtitle', 'button', 'copyright', 'close']
+            : ['icon', 'title', 'subtitle', 'close'];
+
+    return Object.fromEntries(
+        CONFIRM_BLOCKS.map((key) => [key, on.includes(key)]),
+    ) as Record<ConfirmBlock, boolean>;
+}
+
+/**
+ * Начальные настройки подтверждения: уведомление и «На форме» на десктопе,
+ * отдельный вариант для телефона (как в редакторе Calltouch).
+ */
+export const defaultConfirmDesign = (
+    kind: ConfirmKind | 'mobile',
+): PopupAppearance => {
+    const mobile = kind === 'mobile';
+    const notice = kind === 'notice';
+    const base = defaultAppearance();
+
+    return {
+        ...base,
+        gradient: true,
+        color_from: '#C76EEC',
+        color_to: '#28ADCB',
+        angle: 240,
+        border_opacity: 0,
+        confirm_on: confirmBlocks(kind),
+        confirm_width: 300,
+        confirm_height: 150,
+        confirm_height_auto: true,
+        confirm_radius: mobile ? 0 : 16,
+        confirm_element_radius: 10,
+        confirm_place: mobile ? 'bottom' : 'bottom-right',
+        pad_left: mobile ? 24 : 20,
+        pad_right: mobile ? 24 : 20,
+        pad_top: mobile ? 24 : notice ? 16 : 24,
+        pad_bottom: mobile ? 24 : notice ? 16 : 20,
+        title_color: '#FFFFFF',
+        title_size: 18,
+        title_line: 24,
+        title_line_auto: false,
+        title_align: notice ? 'left' : 'center',
+        title_margin_top: 0,
+        title_margin_bottom: 0,
+        title_margin_left: 0,
+        title_margin_right: 0,
+        subtitle_color: '#FFFFFF',
+        subtitle_size: 14,
+        subtitle_line: 18,
+        subtitle_line_auto: false,
+        subtitle_align: notice ? 'left' : 'center',
+        subtitle_margin_top: 0,
+        subtitle_margin_bottom: notice ? 0 : 12,
+        subtitle_margin_left: 0,
+        subtitle_margin_right: 0,
+        icon_width: mobile ? 80 : 50,
+        icon_height: mobile ? 80 : 50,
+        icon_margin_bottom: notice ? 0 : 8,
+        button_color: '#1E66B3',
+        button_height: 44,
+        button_font_size: mobile ? 20 : 16,
+        button_hover: mobile ? 'none' : 'grow',
+        button_icon: mobile ? 'none' : 'phone_1',
+        button_icon_size: 20,
+        button_border_color: '#FFFFFF',
+        button_margin_top: 0,
+        button_margin_bottom: mobile ? 16 : 12,
+        button_margin_left: 0,
+        button_margin_right: 0,
+        copyright_inherit: false,
+        copyright_color: '#FFFFFF',
+        copyright_align: 'center',
+        copyright_margin_top: 0,
+        consent_size: 10,
+        consent_line_auto: true,
+        logo_align: 'center',
+        close_variant: mobile ? 'plain' : 'filled',
+        close_size: mobile ? 24 : 26,
+        close_radius: 16,
+        close_color: '#FFFFFF',
+        close_color_opacity: 80,
+        close_hover_color: '#FFFFFF',
+        close_hover_opacity: 80,
+        close_bg_color: '#C76EEC',
+        close_bg_opacity: 80,
+        close_bg_hover_color: '#C76EEC',
+        close_bg_hover_opacity: 80,
+        close_x: mobile ? 12 : 0,
+        close_y: mobile ? 12 : -40,
+    };
+};
+
+/** Автозакрытие подтверждения: при включённом таймере время берётся из него. */
+export function confirmClose(design: PopupAppearance): {
+    auto: boolean;
+    seconds: number;
+} {
+    const timer = design.confirm_on.timer;
+
+    return {
+        auto: timer || design.confirm_close_scenario === 'auto',
+        seconds: timer ? design.ctimer_seconds : design.confirm_close_after,
+    };
+}
 
 export type PopupCanvas = {
     desktop_scenario: ShowScenario;
@@ -228,10 +484,8 @@ export type PopupCanvas = {
     preset: string;
     desktop_blocks: Record<CanvasBlock, boolean>;
     mobile_blocks: Record<CanvasBlock, boolean>;
-    confirmation_kind: 'notice' | 'replace';
-    close_scenario: 'auto' | 'manual';
-    close_after_seconds: number;
-    confirm_blocks: Record<ConfirmBlock, boolean>;
+    confirmation_kind: ConfirmKind;
+    confirm: Record<ConfirmKind | 'mobile', PopupAppearance>;
     width: number;
     radius: number;
     element_radius: number;
@@ -247,15 +501,13 @@ export const defaultCanvas = (): PopupCanvas => ({
     desktop_scenario: 'auto',
     mobile_scenario: 'off',
     preset: '',
-    desktop_blocks: allOn(CANVAS_BLOCKS),
-    mobile_blocks: allOn(CANVAS_BLOCKS),
+    desktop_blocks: { ...allOn(CANVAS_BLOCKS), media: false },
+    mobile_blocks: { ...allOn(CANVAS_BLOCKS), media: false },
     confirmation_kind: 'notice',
-    close_scenario: 'auto',
-    close_after_seconds: 5,
-    confirm_blocks: {
-        ...allOn(CONFIRM_BLOCKS),
-        logo: false,
-        background: false,
+    confirm: {
+        notice: defaultConfirmDesign('notice'),
+        replace: defaultConfirmDesign('replace'),
+        mobile: defaultConfirmDesign('mobile'),
     },
     width: 300,
     radius: 16,
@@ -270,7 +522,9 @@ export const screenshotCanvas = (): PopupCanvas => {
     const appearance = {
         ...defaultAppearance(),
         button_color: '#28ADCB',
-        button_height: 34,
+        button_height: 36,
+        title_size: 22,
+        subtitle_size: 12,
     };
 
     return {
@@ -290,6 +544,7 @@ export const screenshotCanvas = (): PopupCanvas => {
             department: false,
             ad_label: false,
             promo_timer: false,
+            media: false,
         },
         mobile_blocks: {
             ...allOn(CANVAS_BLOCKS),
@@ -303,13 +558,7 @@ export const screenshotCanvas = (): PopupCanvas => {
             backdrop: false,
             ad_label: false,
             promo_timer: false,
-        },
-        confirm_blocks: {
-            ...allOn(CONFIRM_BLOCKS),
-            timer: false,
-            button: false,
-            copyright: false,
-            image: false,
+            media: false,
         },
     };
 };

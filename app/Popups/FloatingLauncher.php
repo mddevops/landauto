@@ -25,6 +25,8 @@ final class FloatingLauncher
 
     public const IDLE = ['none', 'waves', 'pulse', 'scale', 'wobble', 'shake', 'jelly', 'spin', 'bounce'];
 
+    public const DIALOG_ANIMATIONS = ['none', 'fade', 'slide_up', 'slide_down', 'slide_side', 'zoom', 'bounce'];
+
     public const DESKTOP_SIZES = [44, 64, 80, 100];
 
     public const MOBILE_SIZES = [44, 64, 80];
@@ -62,6 +64,7 @@ final class FloatingLauncher
         $mobile = $kind === 'mobile';
 
         return [
+            'enabled' => true,
             'title_size' => $mobile ? 18 : 19,
             'title_line' => 24,
             'subtitle_size' => 14,
@@ -74,6 +77,8 @@ final class FloatingLauncher
             'pad_right' => $mobile ? 16 : 25,
             'pad_top' => $mobile ? 16 : 18,
             'pad_bottom' => $mobile ? 16 : 15,
+            'animation' => $mobile ? 'slide_up' : 'zoom',
+            'animation_ms' => 300,
         ];
     }
 
@@ -89,8 +94,10 @@ final class FloatingLauncher
         }
 
         $icon = $input['cta_icon'] ?? null;
+        $animation = $input['animation'] ?? null;
 
         return [
+            'enabled' => (bool) ($input['enabled'] ?? $defaults['enabled']),
             'title_size' => self::clampInt($input['title_size'] ?? null, 10, 48, $defaults['title_size']),
             'title_line' => self::clampInt($input['title_line'] ?? null, 10, 64, $defaults['title_line']),
             'subtitle_size' => self::clampInt($input['subtitle_size'] ?? null, 10, 32, $defaults['subtitle_size']),
@@ -103,6 +110,8 @@ final class FloatingLauncher
             'pad_right' => self::clampInt($input['pad_right'] ?? null, 0, 80, $defaults['pad_right']),
             'pad_top' => self::clampInt($input['pad_top'] ?? null, 0, 80, $defaults['pad_top']),
             'pad_bottom' => self::clampInt($input['pad_bottom'] ?? null, 0, 80, $defaults['pad_bottom']),
+            'animation' => is_string($animation) && in_array($animation, self::DIALOG_ANIMATIONS, true) ? $animation : $defaults['animation'],
+            'animation_ms' => self::boundInt($input['animation_ms'] ?? null, 100, 2000, $defaults['animation_ms']),
         ];
     }
 
@@ -249,14 +258,14 @@ final class FloatingLauncher
             'interval_seconds' => (int) $interval,
             'width' => (int) $width,
             'subtitle' => $subtitle,
-            'look' => self::normalizeLook($input['look'] ?? null),
+            'look' => self::normalizeLook($input['look'] ?? null, $device === 'mobile' ? 150 : 300),
         ];
     }
 
     /**
      * @return array<string, mixed>
      */
-    private static function normalizeLook(mixed $input): array
+    private static function normalizeLook(mixed $input, int $maxOffset = 300): array
     {
         $defaults = self::lookDefaults();
 
@@ -297,8 +306,8 @@ final class FloatingLauncher
             'icon_color' => $hex($input['icon_color'] ?? null, $defaults['icon_color']),
             'position' => is_string($position) && in_array($position, $positions, true) ? $position : $defaults['position'],
             'radius' => $radius < 0 || $radius > 80 ? $defaults['radius'] : $radius,
-            'offset_x' => self::clampInt($input['offset_x'] ?? null, 0, 300, $defaults['offset_x']),
-            'offset_y' => self::clampInt($input['offset_y'] ?? null, 0, 300, $defaults['offset_y']),
+            'offset_x' => self::boundInt($input['offset_x'] ?? null, 0, $maxOffset, $defaults['offset_x']),
+            'offset_y' => self::boundInt($input['offset_y'] ?? null, 0, $maxOffset, $defaults['offset_y']),
         ];
     }
 
@@ -361,6 +370,18 @@ final class FloatingLauncher
             ...self::normalizeDialogStyle($input, 'desktop'),
             'mobile' => self::normalizeDialogStyle($input['mobile'] ?? null, 'mobile'),
         ];
+    }
+
+    /**
+     * Приводит число к диапазону (в отличие от clampInt, не сбрасывает его в значение по умолчанию).
+     */
+    private static function boundInt(mixed $value, int $min, int $max, int $fallback): int
+    {
+        if (! is_numeric($value)) {
+            return $fallback;
+        }
+
+        return max($min, min($max, (int) $value));
     }
 
     private static function clampInt(mixed $value, int $min, int $max, int $fallback): int

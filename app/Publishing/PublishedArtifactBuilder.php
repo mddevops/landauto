@@ -12,6 +12,7 @@ use App\Models\PublishedAssetReference;
 use App\Models\PublishedPage;
 use App\Models\PublishedRuntimeAsset;
 use App\Models\PublishedVersion;
+use App\Popups\PopupLaunch;
 use App\Publishing\Rendering\PageRenderer;
 use App\Publishing\Rendering\PageRenderException;
 use App\Publishing\Runtime\PublicBasePath;
@@ -127,6 +128,20 @@ final class PublishedArtifactBuilder
             $assetUrls[$assetId] = PublicBasePath::prefix("/_landflow/assets/{$versionId}/{$assetId}");
         }
 
+        $popupMedia = [];
+
+        foreach ($manifest['popup_media'] ?? [] as $file) {
+            $popupMedia[$file['public_id']] = [
+                'public_id' => $file['public_id'],
+                'name' => '',
+                'mime_type' => $file['mime_type'],
+                'size_bytes' => $file['size_bytes'],
+                'width' => $file['width'],
+                'height' => $file['height'],
+                'url' => PublicBasePath::prefix("/_landflow/popup-media/{$versionId}/{$file['public_id']}"),
+            ];
+        }
+
         $section = $page['section'] ?? null;
         $catalog = $manifest['catalog'] ?? null;
 
@@ -209,6 +224,7 @@ final class PublishedArtifactBuilder
             'popups' => array_map(fn (array $popup): array => [
                 ...$popup,
                 'form' => is_string($popup['form']) ? ($forms[$popup['form']] ?? null) : null,
+                'media' => (object) array_intersect_key($popupMedia, array_flip(PopupLaunch::mediaIds($popup['launch'] ?? null))),
             ], $manifest['popups']),
             'form_action' => PublicBasePath::prefix("/_landflow/forms/{$versionId}"),
             ...(isset($manifest['floating_launcher']) ? ['floating_launcher' => $manifest['floating_launcher']] : []),

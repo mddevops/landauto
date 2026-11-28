@@ -330,6 +330,8 @@ export function CtNumber({
 }) {
     const span = Math.max(1, max - min);
     const percent = Math.min(100, Math.max(0, ((value - min) / span) * 100));
+    // Пока идёт ввод, держим набранный текст: «24» не превращается в «64» из-за min.
+    const [draft, setDraft] = useState<string | null>(null);
 
     return (
         <div className={cn('relative', className)}>
@@ -341,19 +343,48 @@ export function CtNumber({
                 max={max}
                 aria-label={ariaLabel}
                 disabled={disabled}
-                value={Number.isFinite(value) ? value : 0}
-                className={cn(
-                    fieldBox,
-                    '[appearance:textfield] pr-10 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none',
-                )}
-                onChange={(event) => {
-                    const next = Number(event.target.value);
+                value={draft ?? (Number.isFinite(value) ? value : 0)}
+                onBlur={() => {
+                    if (draft === null) {
+                        return;
+                    }
+
+                    const next = Number(draft);
 
                     onChange(
-                        Number.isFinite(next)
+                        draft.trim() !== '' && Number.isFinite(next)
                             ? Math.min(max, Math.max(min, next))
                             : min,
                     );
+                    setDraft(null);
+                }}
+                className={cn(
+                    fieldBox,
+                    suffix || badge ? 'pr-10' : 'pr-2',
+                    '[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none',
+                )}
+                onChange={(event) => {
+                    const raw = event.target.value;
+                    const next = Number(raw);
+
+                    if (raw.trim() === '' || !Number.isFinite(next)) {
+                        setDraft(raw);
+
+                        return;
+                    }
+
+                    if (next > max) {
+                        setDraft(String(max));
+                        onChange(max);
+
+                        return;
+                    }
+
+                    setDraft(raw);
+
+                    if (next >= min) {
+                        onChange(next);
+                    }
                 }}
             />
             {suffix && !badge && (
@@ -410,6 +441,7 @@ export function NumberField({
     badge,
     onBadge,
     help,
+    disabled = false,
 }: {
     label: string;
     value: number;
@@ -420,6 +452,7 @@ export function NumberField({
     badge?: string;
     onBadge?: () => void;
     help?: boolean;
+    disabled?: boolean;
 }) {
     const id = useId();
 
@@ -433,7 +466,7 @@ export function NumberField({
                 suffix={suffix}
                 badge={badge}
                 onBadge={onBadge}
-                disabled={badge === 'Авто'}
+                disabled={disabled || badge === 'Авто'}
                 onChange={onChange}
             />
         </CtField>
@@ -620,6 +653,7 @@ export function CtColor({
     onColor,
     onOpacity,
     showOpacity = true,
+    compact = false,
 }: {
     label: string;
     color: string;
@@ -627,6 +661,7 @@ export function CtColor({
     onColor: (color: string) => void;
     onOpacity?: (opacity: number) => void;
     showOpacity?: boolean;
+    compact?: boolean;
 }) {
     const [draft, setDraft] = useState<string | null>(null);
     const hex = color.replace('#', '').toUpperCase();
@@ -635,7 +670,10 @@ export function CtColor({
         <div className="flex items-center gap-2">
             <label className="relative flex h-8 min-w-0 flex-1 items-center gap-1 border border-[#8F9496] bg-white pl-1 text-sm focus-within:border-[#3DAFCC]">
                 <span
-                    className="inline-block h-5 w-9 border border-black/10"
+                    className={cn(
+                        'inline-block h-5 border border-black/10',
+                        compact ? 'w-5' : 'w-9',
+                    )}
                     style={{ background: color }}
                 />
                 <input
@@ -645,10 +683,12 @@ export function CtColor({
                     className="absolute top-0 left-0 h-full w-12 cursor-pointer opacity-0"
                     onChange={(event) => onColor(event.target.value)}
                 />
-                <ChevronDown
-                    aria-hidden="true"
-                    className="size-3.5 shrink-0 text-[#8F9496]"
-                />
+                {!compact && (
+                    <ChevronDown
+                        aria-hidden="true"
+                        className="size-3.5 shrink-0 text-[#8F9496]"
+                    />
+                )}
                 <span className="text-[#8F9496]">#</span>
                 <input
                     aria-label={`${label}: HEX`}
@@ -670,11 +710,11 @@ export function CtColor({
             </label>
             {showOpacity && opacity !== undefined && onOpacity && (
                 <CtNumber
-                    className="w-24 shrink-0"
+                    className={cn('shrink-0', compact ? 'w-[60px]' : 'w-24')}
                     value={opacity}
                     min={0}
                     max={100}
-                    suffix="%"
+                    suffix={compact ? undefined : '%'}
                     ariaLabel={`${label}: непрозрачность`}
                     onChange={onOpacity}
                 />

@@ -10,6 +10,7 @@ use App\Models\Catalog\AutoSeries;
 use App\Models\Form;
 use App\Models\Page;
 use App\Models\Popup;
+use App\Models\PopupMedia;
 use App\Models\Site;
 use App\Models\SiteAsset;
 use App\Models\SiteOffer;
@@ -119,6 +120,28 @@ class PublishValidatorTest extends TestCase
         $this->assertSame(['stale_page_action', 'hidden_scroll_target', 'stale_popup_action'], $result->errorCodes());
         $this->assertSame(['popup_form_disabled'], array_map(fn (PublishIssue $issue): string => $issue->code, $result->warnings));
         $this->assertSame($offers->public_id, $result->errors[0]->target);
+    }
+
+    public function test_popup_without_a_form_warns_and_a_missing_picture_file_blocks_publish(): void
+    {
+        $this->place('hero');
+        $popup = Popup::factory()->for($this->site)->create();
+        $media = new PopupMedia(['original_name' => 'photo.png']);
+        $media->public_id = $media->newUniqueId();
+        $media->path = "popup-media/{$this->site->public_id}/{$media->public_id}.png";
+        $media->mime_type = 'image/png';
+        $media->size_bytes = 10;
+        $media->site()->associate($this->site)->save();
+        $popup->forceFill(['launch_json' => ['canvas' => ['appearance' => ['media_file' => $media->public_id]]]])->save();
+
+        $result = $this->validate();
+
+        $this->assertSame(['popup_media_missing'], $result->errorCodes());
+        $this->assertSame(['popup_without_form'], array_map(fn (PublishIssue $issue): string => $issue->code, $result->warnings));
+
+        Storage::disk(PopupMedia::DISK)->put($media->path, 'png-bytes');
+
+        $this->assertTrue($this->validate()->passes());
     }
 
     public function test_active_popup_form_needs_fields(): void

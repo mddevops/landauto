@@ -19,11 +19,13 @@ use App\Models\BlockInstance;
 use App\Models\BlockVersion;
 use App\Models\Page;
 use App\Models\Popup;
+use App\Models\PopupMedia;
 use App\Models\Site;
 use App\Models\SiteAsset;
 use App\Models\SiteComponent;
 use App\Models\User;
 use App\Models\VehiclePhoto;
+use App\Popups\PopupLaunch;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -442,7 +444,15 @@ final class PublishValidator
             /** @var Popup $popup */
             $form = $popup->form;
 
+            foreach (PopupMedia::query()->where('site_id', $site->id)->whereIn('public_id', PopupLaunch::mediaIds($popup->launch_json))->get() as $file) {
+                if (! Storage::disk(PopupMedia::DISK)->exists($file->path)) {
+                    $this->error('popup_media_missing', 'Файл картинки попапа не найден в хранилище.', target: $popup->public_id);
+                }
+            }
+
             if ($form === null) {
+                $this->warning('popup_without_form', 'К попапу не подключена форма: заявки из него приниматься не будут.', target: $popup->public_id);
+
                 continue;
             }
 

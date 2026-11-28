@@ -25,6 +25,9 @@ $runtime = function (string $name): void {
         Route::get('_landflow/media/{version}/{image}', [PublishedAssetController::class, 'media'])
             ->whereUlid(['version', 'image'])
             ->name('media');
+        Route::get('_landflow/popup-media/{version}/{media}', [PublishedAssetController::class, 'popupMedia'])
+            ->whereUlid(['version', 'media'])
+            ->name('popup_media');
         Route::get('_landflow/runtime/{version}/{hash}.css', [PublishedRuntimeAssetController::class, 'stylesheet'])
             ->whereUlid('version')
             ->where('hash', '[a-f0-9]{64}')

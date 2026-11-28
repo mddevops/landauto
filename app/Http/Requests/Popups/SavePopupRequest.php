@@ -6,6 +6,7 @@ use App\Enums\PopupAnimation;
 use App\Enums\PopupSize;
 use App\Models\Form;
 use App\Models\Popup;
+use App\Models\PopupMedia;
 use App\Models\Site;
 use App\Popups\PopupLaunch;
 use App\Support\DesignerScope;
@@ -79,8 +80,32 @@ class SavePopupRequest extends FormRequest
 
             if ($this->exists('launch')) {
                 PopupLaunch::validate($validator, $this->input('launch'));
+
+                $this->validateMedia($validator);
             }
         }];
+    }
+
+    /**
+     * A design may reference only files uploaded for this Site (tenancy boundary).
+     */
+    private function validateMedia(Validator $validator): void
+    {
+        if ($validator->errors()->isNotEmpty()) {
+            return;
+        }
+
+        $ids = PopupLaunch::mediaIds($this->input('launch'));
+
+        if ($ids === []) {
+            return;
+        }
+
+        $owned = PopupMedia::query()->where('site_id', $this->site()->id)->whereIn('public_id', $ids)->count();
+
+        if ($owned !== count($ids)) {
+            $validator->errors()->add('launch', 'Загруженный файл не найден. Загрузите его заново.');
+        }
     }
 
     /**

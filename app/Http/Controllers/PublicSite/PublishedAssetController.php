@@ -6,6 +6,7 @@ use App\Enums\PublishedAssetKind;
 use App\Enums\PublishedVersionStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\ResolvePublicSite;
+use App\Models\PopupMedia;
 use App\Models\PublishedVersion;
 use App\Models\SeriesMediaImage;
 use App\Models\Site;
@@ -53,6 +54,19 @@ class PublishedAssetController extends Controller
         $file = SeriesMediaImage::query()->where('public_id', strtolower($image))->first();
 
         return $file === null ? ResolvePublicSite::notFound() : $this->serve(SeriesMediaImage::DISK, $file->path, $file->mime_type);
+    }
+
+    public function popupMedia(Request $request, string $version, string $media): Response
+    {
+        $site = ResolvePublicSite::site($request);
+
+        if (! $this->references($site, $version, PublishedAssetKind::PopupMedia, $media)) {
+            return ResolvePublicSite::notFound();
+        }
+
+        $file = PopupMedia::query()->where('site_id', $site->id)->where('public_id', strtolower($media))->first();
+
+        return $file === null ? ResolvePublicSite::notFound() : $this->serve(PopupMedia::DISK, $file->path, $file->mime_type);
     }
 
     private function references(Site $site, string $version, PublishedAssetKind $kind, string $publicId): bool

@@ -2,6 +2,7 @@
 
 namespace App\Assets;
 
+use App\Models\PopupMedia;
 use App\Models\SiteAsset;
 use App\Models\Workspace;
 use App\Models\WorkspaceAsset;
@@ -21,11 +22,15 @@ final class WorkspaceStorage
             ->whereIn('site_id', $workspace->sites()->select('id'))
             ->sum('size_bytes');
 
+        $popupBytes = (int) PopupMedia::query()
+            ->whereIn('site_id', $workspace->sites()->select('id'))
+            ->sum('size_bytes');
+
         $workspaceBytes = (int) WorkspaceAsset::query()
             ->where('workspace_id', $workspace->id)
             ->sum('size_bytes');
 
-        return $siteBytes + $workspaceBytes;
+        return $siteBytes + $popupBytes + $workspaceBytes;
     }
 
     public function assertCanStore(Workspace $workspace, int $additionalBytes): void

@@ -40,6 +40,7 @@ use App\Http\Controllers\Platform\SeriesGalleryController;
 use App\Http\Controllers\Platform\SeriesMediaController;
 use App\Http\Controllers\Platform\SeriesMediaImageController;
 use App\Http\Controllers\Popups\SitePopupController;
+use App\Http\Controllers\Popups\SitePopupMediaController;
 use App\Http\Controllers\SiteAssetController;
 use App\Http\Controllers\SiteController;
 use App\Http\Controllers\SiteDesignController;
@@ -289,6 +290,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
             Route::get('popups', [SitePopupController::class, 'index'])->name('popups.index');
             Route::post('popups', [SitePopupController::class, 'store'])->name('popups.store');
+            Route::post('popup-media', [SitePopupMediaController::class, 'store'])->middleware('throttle:60,1')->name('popups.media.store');
+            Route::get('popup-media/{media}', [SitePopupMediaController::class, 'show'])->whereUlid('media')->name('popups.media.show');
             Route::patch('popups-launcher', [SitePopupController::class, 'updateLauncher'])->name('popups.launcher');
             Route::patch('popups/{popup}', [SitePopupController::class, 'update'])->whereUlid('popup')->name('popups.update');
             Route::delete('popups/{popup}', [SitePopupController::class, 'destroy'])->whereUlid('popup')->name('popups.destroy');

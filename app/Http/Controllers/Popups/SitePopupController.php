@@ -8,10 +8,13 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Popups\SaveFloatingLauncherRequest;
 use App\Http\Requests\Popups\SavePopupRequest;
 use App\Models\Form;
+use App\Models\FormField;
 use App\Models\Popup;
+use App\Models\PopupMedia;
 use App\Models\Site;
 use App\Popups\FloatingLauncher;
 use App\Popups\PopupBindings;
+use App\Popups\PopupLaunch;
 use App\Popups\PopupRuntime;
 use App\Support\DesignerScope;
 use App\Support\SiteDesignTokens;
@@ -52,11 +55,22 @@ class SitePopupController extends Controller
                 ])
                 ->values()
                 ->all(),
+            'media' => $this->referencedMedia($site),
             'forms' => $site->forms()
+                ->with('fields')
                 ->orderBy('name')
                 ->orderBy('id')
-                ->get(['public_id', 'name', 'status'])
-                ->map(fn (Form $form): array => ['value' => $form->public_id, 'label' => $form->status ? $form->name : "{$form->name} (выключена)"])
+                ->get()
+                ->map(fn (Form $form): array => [
+                    'value' => $form->public_id,
+                    'label' => $form->status ? $form->name : "{$form->name} (выключена)",
+                    'fields' => array_values($form->fields->map(fn (FormField $field): array => [
+                        'key' => $field->key,
+                        'type' => $field->type->value,
+                        'label' => $field->label,
+                        'required' => $field->required,
+                    ])->all()),
+                ])
                 ->values()
                 ->all(),
             'choices' => [
@@ -65,6 +79,33 @@ class SitePopupController extends Controller
             ],
             'can' => ['editPopups' => Gate::allows('editPopups', $site)],
         ]);
+    }
+
+    /**
+     * Uploaded files used by this Site's popup designs, keyed by public ID.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function referencedMedia(Site $site): array
+    {
+        $ids = [];
+
+        foreach ($site->popups()->pluck('launch_json') as $launch) {
+            foreach (PopupLaunch::mediaIds($launch) as $id) {
+                $ids[$id] = true;
+            }
+        }
+
+        if ($ids === []) {
+            return [];
+        }
+
+        return PopupMedia::query()
+            ->where('site_id', $site->id)
+            ->whereIn('public_id', array_keys($ids))
+            ->get()
+            ->mapWithKeys(fn (PopupMedia $media): array => [$media->public_id => SitePopupMediaController::present($site, $media)])
+            ->all();
     }
 
     public function store(SavePopupRequest $request, Site $site): RedirectResponse

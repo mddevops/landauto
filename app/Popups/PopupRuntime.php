@@ -3,7 +3,9 @@
 namespace App\Popups;
 
 use App\Forms\FormRuntime;
+use App\Http\Controllers\Popups\SitePopupMediaController;
 use App\Models\Popup;
+use App\Models\PopupMedia;
 use App\Models\Site;
 
 /**
@@ -27,8 +29,31 @@ final class PopupRuntime
             ->orderBy('name')
             ->orderBy('id')
             ->get()
-            ->map(fn (Popup $popup): array => $this->present($popup))
+            ->map(fn (Popup $popup): array => [...$this->present($popup), 'media' => $this->draftMedia($site, $popup)])
             ->all());
+    }
+
+    /**
+     * Pictures used by the Popup design, addressed by the authenticated Draft route (designer and
+     * preview only; the published payload carries version-scoped URLs instead).
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function draftMedia(Site $site, Popup $popup): array
+    {
+        $ids = PopupLaunch::mediaIds($popup->launch_json);
+
+        if ($ids === []) {
+            return [];
+        }
+
+        $media = [];
+
+        foreach (PopupMedia::query()->where('site_id', $site->id)->whereIn('public_id', $ids)->get() as $file) {
+            $media[$file->public_id] = SitePopupMediaController::present($site, $file);
+        }
+
+        return $media;
     }
 
     /**

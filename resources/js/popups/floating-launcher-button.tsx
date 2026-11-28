@@ -73,6 +73,50 @@ export function LauncherIconGlyph({
     );
 }
 
+function dialogMotion(
+    style: DialogStyle,
+    mobile: boolean,
+    position: ScreenPosition,
+    leaving: boolean,
+): { className: string; style: CSSProperties } {
+    if (style.animation === 'none') {
+        return { className: '', style: {} };
+    }
+
+    const left = position.endsWith('left');
+    const top = position.startsWith('top');
+    const from: Record<string, string> = mobile
+        ? {
+              slide_up: 'translateY(100%)',
+              slide_down: 'translateY(-100%)',
+              slide_side: `translateX(${left ? '-100%' : '100%'})`,
+              zoom: 'scale(0.6)',
+              bounce: 'scale(0.85)',
+              fade: 'none',
+          }
+        : {
+              slide_up: 'translateY(32px)',
+              slide_down: 'translateY(-32px)',
+              slide_side: `translateX(${left ? '-48px' : '48px'})`,
+              zoom: 'scale(0.5)',
+              bounce: 'scale(0.85)',
+              fade: 'none',
+          };
+    const origin = `${mobile ? 'center' : left ? 'left' : 'right'} ${top ? 'top' : 'bottom'}`;
+
+    return {
+        className: leaving
+            ? 'lf-dialog-out'
+            : style.animation === 'bounce'
+              ? 'lf-dialog-in-bounce'
+              : 'lf-dialog-in',
+        style: {
+            '--lf-from': from[style.animation] ?? 'none',
+            '--lf-ms': `${style.animation_ms}ms`,
+            transformOrigin: origin,
+        } as CSSProperties,
+    };
+}
 /**
  * Всплывающий диалог у кнопки. На десктопе — пузырь у угла, на мобильных —
  * шторка на всю ширину с закрытием внизу (как в Calltouch).
@@ -84,6 +128,8 @@ export function LauncherDialog({
     showCta,
     onCta,
     onClose,
+    position = 'bottom-right',
+    leaving = false,
     className,
     style,
 }: {
@@ -93,11 +139,15 @@ export function LauncherDialog({
     showCta: boolean;
     onCta?: (trigger: HTMLElement) => void;
     onClose?: () => void;
+    /** Угол кнопки: от него зависят точка увеличения и сторона выезда. */
+    position?: ScreenPosition;
+    leaving?: boolean;
     className?: string;
     style?: CSSProperties;
 }) {
     const mobile = device === 'mobile';
     const look_: DialogStyle = mobile ? dialog.mobile : dialog;
+    const motion = dialogMotion(look_, mobile, position, leaving);
     const close = (
         <button
             type="button"
@@ -115,6 +165,7 @@ export function LauncherDialog({
             aria-label={dialog.title}
             className={cn(
                 'relative text-white',
+                motion.className,
                 mobile
                     ? 'w-full rounded-t-lg text-center'
                     : 'w-max max-w-[383px] rounded-2xl',
@@ -127,6 +178,7 @@ export function LauncherDialog({
                 paddingRight: look_.pad_right,
                 paddingTop: look_.pad_top,
                 paddingBottom: look_.pad_bottom,
+                ...motion.style,
                 ...style,
             }}
         >
@@ -177,13 +229,24 @@ export function LauncherDialog({
 }
 const idleClass: Record<string, string> = {
     waves: 'lf-idle-waves',
-    pulse: 'animate-pulse',
+    pulse: 'lf-idle-pulse',
     scale: 'lf-idle-scale',
     wobble: 'lf-idle-wobble',
     shake: 'lf-idle-shake',
     jelly: 'lf-idle-jelly',
-    spin: 'lf-idle-spin',
-    bounce: 'animate-bounce',
+    bounce: 'lf-idle-bounce',
+};
+
+/** Длительность одного цикла анимации — должна совпадать с CSS (`.lf-idle-*`). */
+const idleCycleMs: Record<string, number> = {
+    waves: 1600,
+    pulse: 1400,
+    scale: 1400,
+    wobble: 1400,
+    shake: 900,
+    jelly: 1400,
+    spin: 2400,
+    bounce: 1200,
 };
 
 const hoverClass: Record<string, string> = {
@@ -192,32 +255,61 @@ const hoverClass: Record<string, string> = {
     fade: 'transition-opacity hover:opacity-70',
 };
 
-function useIdleCycle(idle: string, interval: number): boolean {
-    const [active, setActive] = useState(true);
+/**
+ * Без интервала анимация идёт непрерывно. С интервалом проигрывается ровно один
+ * полный цикл, затем пауза `interval` секунд — цикл никогда не обрывается.
+ */
+function useIdleCycle(
+    idle: string,
+    interval: number,
+): { active: boolean; once: boolean } {
+    const [active, setActive] = useState(idle !== 'none');
+    const once = idle !== 'none' && interval > 0;
 
     useEffect(() => {
-        if (idle === 'none' || interval <= 0) {
-            setActive(true);
+        if (!once) {
+            setActive(idle !== 'none');
 
             return;
         }
 
         let timer: number;
-        let running = true;
+        let running = false;
 
         const tick = () => {
             running = !running;
             setActive(running);
-            timer = window.setTimeout(tick, running ? 2000 : interval * 1000);
+            timer = window.setTimeout(
+                tick,
+                running ? (idleCycleMs[idle] ?? 1500) : interval * 1000,
+            );
         };
 
-        setActive(true);
-        timer = window.setTimeout(tick, 2000);
+        tick();
 
         return () => window.clearTimeout(timer);
-    }, [idle, interval]);
+    }, [idle, interval, once]);
 
-    return active;
+    return { active, once };
+}
+
+/** Держит диалог в DOM на время анимации скрытия. */
+function useDialogPresence(open: boolean, leaveMs: number) {
+    const [mounted, setMounted] = useState(open);
+
+    useEffect(() => {
+        if (open) {
+            setMounted(true);
+
+            return;
+        }
+
+        const timer = window.setTimeout(() => setMounted(false), leaveMs);
+
+        return () => window.clearTimeout(timer);
+    }, [open, leaveMs]);
+
+    return { mounted: mounted || open, leaving: mounted && !open };
 }
 
 export function FloatingLauncherButton({
@@ -259,13 +351,17 @@ export function FloatingLauncherButton({
         : device.icon_size;
     const fullWidth = isMobile && device.variant === 'full_width';
     const bookmark = !isMobile && device.variant === 'bookmark';
-    const idleActive = useIdleCycle(device.idle, device.interval_seconds);
+    const idle = useIdleCycle(device.idle, device.interval_seconds);
+    const dialogStyle = isMobile ? launcher.dialog.mobile : launcher.dialog;
+    const presence = useDialogPresence(
+        dialogOpen,
+        dialogStyle.animation === 'none' ? 0 : dialogStyle.animation_ms,
+    );
 
+    // Включённый диалог открывается сам через «Время до открытия» (0 — не
+    // открывать сам), независимо от «При наведении»; по наведению — дополнительно.
     useEffect(() => {
-        if (
-            device.hover !== 'dialog' ||
-            launcher.dialog.open_delay_seconds <= 0
-        ) {
+        if (!dialogStyle.enabled || launcher.dialog.open_delay_seconds <= 0) {
             return;
         }
 
@@ -275,7 +371,7 @@ export function FloatingLauncherButton({
         );
 
         return () => window.clearTimeout(timer);
-    }, [device.hover, launcher.dialog.open_delay_seconds]);
+    }, [dialogStyle.enabled, launcher.dialog.open_delay_seconds]);
 
     useEffect(() => {
         if (!dialogOpen) {
@@ -291,18 +387,18 @@ export function FloatingLauncherButton({
     }, [dialogOpen, launcher.dialog.show_seconds]);
 
     const top = position.startsWith('top');
-    const dialogNode =
-        dialogOpen && device.hover === 'dialog' ? (
-            <LauncherDialog
-                dialog={launcher.dialog}
-                device={isMobile ? 'mobile' : 'desktop'}
-                look={look}
-                showCta={launcher.dialog.open_popup}
-                onCta={onOpenPopup}
-                onClose={() => setDialogOpen(false)}
-            />
-        ) : null;
-
+    const dialogNode = presence.mounted ? (
+        <LauncherDialog
+            dialog={launcher.dialog}
+            device={isMobile ? 'mobile' : 'desktop'}
+            look={look}
+            position={position}
+            leaving={presence.leaving}
+            showCta={launcher.dialog.open_popup}
+            onCta={onOpenPopup}
+            onClose={() => setDialogOpen(false)}
+        />
+    ) : null;
     return (
         <>
             <div
@@ -351,7 +447,8 @@ export function FloatingLauncherButton({
                               ? 'rounded-l-md rounded-r-none'
                               : '',
                         hoverClass[device.hover],
-                        idleActive && idleClass[device.idle],
+                        idle.active && idleClass[device.idle],
+                        idle.once && 'lf-once',
                     )}
                     style={{
                         background: buttonBackground(look),
@@ -383,8 +480,11 @@ export function FloatingLauncherButton({
                             size={iconSize}
                             className={cn(
                                 device.idle === 'spin' &&
-                                    idleActive &&
+                                    idle.active &&
                                     'lf-icon-spin',
+                                device.idle === 'spin' &&
+                                    idle.once &&
+                                    'lf-once',
                             )}
                         />
                     )}
