@@ -1,4 +1,5 @@
 import { ImageIcon, Plus, Upload, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { createContext, useContext, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { CtButton, CtField } from '@/components/widget/ct';
@@ -241,18 +242,20 @@ export function MediaUpload({
     );
 
     const uploaded = value !== null && (
-        <span className="flex h-8 items-center justify-between gap-2 border border-[#8F9496] bg-[#F0F0F0] px-2 text-sm">
+        <span className="flex h-9 items-center justify-between gap-2 rounded-md border border-input bg-muted px-3 text-sm">
             <span className="truncate" title={current?.name}>
                 {current?.name ?? 'Файл загружен'}
             </span>
-            <button
+            <Button
                 type="button"
-                className="shrink-0 text-[#8F9496] hover:text-[#3F3932]"
+                variant="ghost"
+                size="icon-xs"
+                className="shrink-0 text-muted-foreground"
                 aria-label="Убрать файл"
                 onClick={() => onChange(null)}
             >
-                <X className="size-4" aria-hidden="true" />
-            </button>
+                <X aria-hidden="true" />
+            </Button>
         </span>
     );
 
@@ -261,17 +264,16 @@ export function MediaUpload({
             <>
                 {picker}
                 {uploaded || (
-                    <button
+                    <Button
                         type="button"
+                        variant="outline"
                         disabled={busy}
-                        className="flex h-8 w-full items-center justify-between border border-[#8F9496] bg-white px-2 text-left text-sm text-[#8F9496] hover:border-[#3DAFCC] disabled:opacity-60"
+                        className="w-full justify-between font-normal text-muted-foreground"
                         onClick={() => input.current?.click()}
                     >
                         {busy ? 'Загрузка…' : 'Загрузите картинку'}
-                        <span className="inline-flex size-4 items-center justify-center bg-[#3DAFCC] text-white">
-                            <Upload className="size-3" aria-hidden="true" />
-                        </span>
-                    </button>
+                        <Upload aria-hidden="true" />
+                    </Button>
                 )}
             </>
         ) : (
@@ -304,7 +306,7 @@ export function MediaUpload({
                 body
             )}
             {hint && !uploaded && (
-                <p className="text-sm leading-[18px] text-[#8F9496]">
+                <p className="text-sm leading-[18px] text-muted-foreground">
                     {MEDIA_HINT[0]}
                     <br />
                     {MEDIA_HINT[1]}

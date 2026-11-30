@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { ConfirmCard, FormCard } from '@/components/widget/popup-canvas';
 import { usePopupLive } from '@/components/widget/popup-live';
 import { cn } from '@/lib/utils';
-import { confirmClose } from '@/popups/launch';
+import { confirmClose, withBranding } from '@/popups/launch';
 import type { PopupAppearance, PopupCanvas } from '@/popups/launch';
 
 type Stage = 'form' | 'done' | 'closed';
@@ -17,6 +17,7 @@ function Session({
     text,
     canvas,
     appearance,
+    branding,
     onClosed,
     onDone,
 }: {
@@ -24,13 +25,14 @@ function Session({
     text: string;
     canvas: PopupCanvas;
     appearance: PopupAppearance;
+    branding: boolean;
     onClosed: () => void;
     /** Заявка принята: подтверждение стоит в своём месте. */
     onDone: () => void;
 }) {
     const [stage, setStage] = useState<Stage>('form');
     const [result, setResult] = useState({ phone: '', when: '' });
-    const blocks = canvas.desktop_blocks;
+    const blocks = withBranding(canvas.desktop_blocks, branding);
     const view = canvas.confirmation_kind === 'replace' ? 'replace' : 'notice';
     const confirm = canvas.confirm[view];
     const { auto, seconds: closeAfter } = confirmClose(confirm);
@@ -107,6 +109,7 @@ export function PopupPreview({
     title,
     text,
     canvas,
+    branding,
     closeOnOverlay,
     closeOnEscape,
     onExit,
@@ -114,6 +117,7 @@ export function PopupPreview({
     title: string;
     text: string;
     canvas: PopupCanvas;
+    branding: boolean;
     closeOnOverlay: boolean;
     closeOnEscape: boolean;
     onExit: () => void;
@@ -173,6 +177,7 @@ export function PopupPreview({
                 text={text}
                 canvas={canvas}
                 appearance={appearance}
+                branding={branding}
                 onClosed={() => setClosed(true)}
                 onDone={() => setDone(true)}
             />

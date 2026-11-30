@@ -47,7 +47,7 @@ import {
     ConfirmIconPanel,
     ConfirmTimerPanel,
 } from '@/components/widget/popup-confirm-panels';
-import { confirmClose } from '@/popups/launch';
+import { confirmClose, withBranding } from '@/popups/launch';
 import type {
     CanvasBlock,
     ConfirmBlock,
@@ -166,6 +166,7 @@ export function DataPanel({
     onForm,
     onLaunch,
     onPreset,
+    branding,
     onToggle,
     onSelect,
 }: {
@@ -173,6 +174,8 @@ export function DataPanel({
     forms: FormChoice[];
     launch: PopupLaunch;
     device: 'desktop' | 'mobile';
+    /** Тариф без права убрать копирайт: он обязателен на форме. */
+    branding: boolean;
     onForm: (value: string) => void;
     onLaunch: (launch: PopupLaunch) => void;
     onPreset: (preset: string) => void;
@@ -182,8 +185,10 @@ export function DataPanel({
     const canvas = launch.canvas;
     const appearance =
         device === 'desktop' ? canvas.appearance : canvas.appearance_mobile;
-    const blocks =
-        device === 'desktop' ? canvas.desktop_blocks : canvas.mobile_blocks;
+    const blocks = withBranding(
+        device === 'desktop' ? canvas.desktop_blocks : canvas.mobile_blocks,
+        branding,
+    );
     const scenario =
         device === 'desktop' ? canvas.desktop_scenario : canvas.mobile_scenario;
 
@@ -284,7 +289,7 @@ export function DataPanel({
                 )}
                 {scenario === 'custom' && (
                     <div className="grid gap-2">
-                        <p className="text-sm text-[#746A5D]">
+                        <p className="text-sm text-muted-foreground">
                             Номер показа / Время ожидания до показа
                         </p>
                         {launch.shows.map((show, index) => (
@@ -320,7 +325,7 @@ export function DataPanel({
                                 <button
                                     type="button"
                                     aria-label="Удалить показ"
-                                    className="text-[#C7C9CA] hover:text-[#8F9496]"
+                                    className="text-muted-foreground hover:text-destructive"
                                     onClick={() =>
                                         onLaunch({
                                             ...launch,
@@ -391,6 +396,7 @@ export function DataPanel({
                 blocks={blocks}
                 appearance={appearance}
                 lockedBlocks={lockedBlocks}
+                branding={branding}
                 onToggle={onToggle}
                 onAppearance={setAppearance}
                 onSelect={onSelect}
@@ -564,7 +570,7 @@ export function DataPanel({
                         }
                     />
                 </CtField>
-                <p className="flex gap-2 text-sm text-[#746A5D]">
+                <p className="flex gap-2 text-sm text-muted-foreground">
                     <span aria-hidden="true" className="text-[#E8A33D]">
                         ▲
                     </span>
@@ -573,7 +579,7 @@ export function DataPanel({
                 </p>
             </CtSection>
             <CtSection title="Шрифты" help>
-                <p className="flex h-8 items-center bg-[#F0F0F0] px-2 text-sm">
+                <p className="flex h-8 items-center bg-muted px-2 text-sm">
                     Arial
                 </p>
                 <div>
@@ -727,7 +733,7 @@ export function ConfirmationPanel({
         return (
             <li
                 key={key}
-                className="group flex min-h-7 items-center gap-1 pr-1 pl-5 hover:bg-[#F7F7F7]"
+                className="group flex min-h-7 items-center gap-1 pr-1 pl-5 hover:bg-accent"
             >
                 <CtCheckbox
                     label={CONFIRM_LABELS[key]}
@@ -743,7 +749,7 @@ export function ConfirmationPanel({
                 <button
                     type="button"
                     aria-label={`Настроить: ${CONFIRM_LABELS[key]}`}
-                    className="ml-auto flex shrink-0 items-center gap-1.5 text-sm text-[#8F9496] opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 hover:text-[#3DAFCC] focus-visible:opacity-100"
+                    className="ml-auto flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100"
                     onClick={() => onSelect(key)}
                 >
                     Настроить
@@ -809,13 +815,13 @@ export function ConfirmationPanel({
                 )}
             </div>
             <CtSection title="Элементы на форме" help>
-                <p className="-mb-2 pl-5 text-sm text-[#746A5D]">
+                <p className="-mb-2 pl-5 text-sm text-muted-foreground">
                     Регулируемые блоки
                 </p>
                 <ul className="grid gap-1" aria-label="Регулируемые блоки">
                     {CONFIRM_ADJUSTABLE[view].map(row)}
                 </ul>
-                <p className="-mb-2 pl-5 text-sm text-[#746A5D]">
+                <p className="-mb-2 pl-5 text-sm text-muted-foreground">
                     Статичные блоки
                 </p>
                 <ul className="grid gap-1" aria-label="Статичные блоки">
@@ -1015,7 +1021,7 @@ export function ConfirmationPanel({
                 )}
             </CtSection>
             <CtSection title="Шрифты" help>
-                <p className="flex h-8 items-center bg-[#F0F0F0] px-2 text-sm">
+                <p className="flex h-8 items-center bg-muted px-2 text-sm">
                     Arial
                 </p>
                 <CtField label="Шрифт по умолчанию">
@@ -1237,7 +1243,7 @@ export function ElementPanel({
                 />
                 <button
                     type="button"
-                    className="inline-flex w-fit items-center gap-1.5 pb-4 text-sm text-[#8F9496] hover:text-red-600"
+                    className="inline-flex w-fit items-center gap-1.5 pb-4 text-sm text-muted-foreground hover:text-destructive"
                     onClick={remove}
                 >
                     <Trash2 className="size-4" aria-hidden="true" />
@@ -1788,7 +1794,7 @@ export function ElementPanel({
                         />
                         <p
                             aria-hidden="true"
-                            className="flex justify-between text-[10px] text-[#8F9496]"
+                            className="flex justify-between text-[10px] text-muted-foreground"
                         >
                             <span>S</span>
                             <span>M</span>
@@ -2067,6 +2073,15 @@ export function ElementPanel({
                         />
                     </div>
                 </CtSection>
+                <CtSection title="Размытие">
+                    <NumberField
+                        label="Размытие заднего плана"
+                        value={appearance.backdrop_blur}
+                        min={0}
+                        max={50}
+                        onChange={(backdrop_blur) => patch({ backdrop_blur })}
+                    />
+                </CtSection>
             </div>
         );
     }
@@ -2074,7 +2089,7 @@ export function ElementPanel({
     return (
         <p
             className={cn(
-                'pb-4 text-sm text-[#746A5D]',
+                'pb-4 text-sm text-muted-foreground',
                 selected === 'phone' && 'max-w-xs',
             )}
         >

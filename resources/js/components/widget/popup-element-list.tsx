@@ -71,7 +71,7 @@ function ConfigureButton({
         <button
             type="button"
             aria-label={`Настроить: ${label}`}
-            className="ml-auto flex shrink-0 items-center gap-1.5 text-sm text-[#8F9496] opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 hover:text-[#3DAFCC] focus-visible:opacity-100"
+            className="ml-auto flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100"
             onClick={onClick}
         >
             Настроить
@@ -89,6 +89,7 @@ export function ElementList({
     blocks,
     appearance,
     lockedBlocks,
+    branding,
     onToggle,
     onAppearance,
     onSelect,
@@ -97,6 +98,8 @@ export function ElementList({
     blocks: Record<CanvasBlock, boolean>;
     appearance: PopupAppearance;
     lockedBlocks: ReadonlySet<CanvasBlock>;
+    /** Тариф без права убрать копирайт: строка на месте, но выключить её нельзя. Иначе строки нет. */
+    branding: boolean;
     onToggle: (key: CanvasBlock) => void;
     onAppearance: (patch: Partial<PopupAppearance>) => void;
     onSelect: (key: string) => void;
@@ -131,13 +134,19 @@ export function ElementList({
 
         const label = ADJUSTABLE_LABELS[key];
 
+        if (key === 'copyright' && !branding) {
+            return [];
+        }
+
         return label
             ? [
                   {
                       key,
                       label,
                       checked: blocks[key as CanvasBlock],
-                      disabled: lockedBlocks.has(key as CanvasBlock),
+                      disabled:
+                          lockedBlocks.has(key as CanvasBlock) ||
+                          key === 'copyright',
                       onToggle: () => onToggle(key as CanvasBlock),
                   },
               ]
@@ -177,7 +186,7 @@ export function ElementList({
 
     return (
         <CtSection title="Элементы на форме" help>
-            <p className="-mb-2 pl-5 text-sm text-[#746A5D]">
+            <p className="-mb-2 pl-5 text-sm text-muted-foreground">
                 Регулируемые блоки
             </p>
             <ul className="grid gap-1" aria-label="Регулируемые блоки">
@@ -210,15 +219,16 @@ export function ElementList({
                             setOver(null);
                         }}
                         className={cn(
-                            'group flex min-h-7 items-center gap-1 pr-1 hover:bg-[#F7F7F7]',
-                            over === row.key && 'shadow-[0_-2px_0_0_#3DAFCC]',
+                            'group flex min-h-7 items-center gap-1 pr-1 hover:bg-accent',
+                            over === row.key &&
+                                'shadow-[0_-2px_0_0_var(--primary)]',
                             dragging === row.key && 'opacity-40',
                         )}
                     >
                         <button
                             type="button"
                             aria-label={`Переместить: ${row.label}. Стрелки вверх и вниз меняют порядок`}
-                            className="inline-flex w-4 shrink-0 cursor-grab items-center justify-center text-[#B1B3B5] opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 active:cursor-grabbing"
+                            className="inline-flex w-4 shrink-0 cursor-grab items-center justify-center text-muted-foreground opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 active:cursor-grabbing"
                             onKeyDown={(event) => {
                                 if (event.key === 'ArrowUp') {
                                     event.preventDefault();
@@ -249,7 +259,9 @@ export function ElementList({
                     </li>
                 ))}
             </ul>
-            <p className="-mb-2 pl-5 text-sm text-[#746A5D]">Статичные блоки</p>
+            <p className="-mb-2 pl-5 text-sm text-muted-foreground">
+                Статичные блоки
+            </p>
             <ul className="grid gap-1" aria-label="Статичные блоки">
                 {STATIC_LABELS.map((block) => {
                     const timerLocked =
@@ -266,7 +278,7 @@ export function ElementList({
                                     ? 'Чтобы активировать таймер, включите блок «Картинка»'
                                     : undefined
                             }
-                            className="group flex min-h-7 items-center gap-1 pr-1 pl-5 hover:bg-[#F7F7F7]"
+                            className="group flex min-h-7 items-center gap-1 pr-1 pl-5 hover:bg-accent"
                         >
                             <CtCheckbox
                                 label={block.label}
@@ -295,7 +307,7 @@ export function ElementList({
                 {menu && (
                     <ul
                         role="menu"
-                        className="absolute bottom-full left-0 z-30 mb-1 w-52 bg-[#746A5D] py-1 text-sm text-white shadow-md"
+                        className="absolute bottom-full left-0 z-30 mb-1 w-52 rounded-md border bg-popover p-1 text-sm text-popover-foreground shadow-md"
                     >
                         {(Object.keys(CUSTOM_LABELS) as CustomKind[]).map(
                             (kind) => (
@@ -303,7 +315,7 @@ export function ElementList({
                                     <button
                                         type="button"
                                         role="menuitem"
-                                        className="block w-full px-3 py-1.5 text-left hover:bg-[#5C5449]"
+                                        className="block w-full rounded-sm px-2 py-1.5 text-left hover:bg-accent hover:text-accent-foreground"
                                         onClick={() => addBlock(kind)}
                                     >
                                         {CUSTOM_LABELS[kind]}

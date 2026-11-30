@@ -55,10 +55,13 @@ export type PublishedPagePayload = {
 export function PublishedSite({
     payload,
     captcha = null,
+    branding = true,
 }: {
     payload: PublishedPagePayload;
     /** Live widget config added in the browser only; Popups are closed during SSR. */
     captcha?: CaptchaConfig | null;
+    /** Live entitlement: the Popup copyright is shown unless the plan removes branding. */
+    branding?: boolean;
 }) {
     const popups = useMemo(
         () =>
@@ -165,6 +168,7 @@ export function PublishedSite({
                     pagePublicId={payload.page.public_id}
                     formAction={(formId) => `${payload.form_action}/${formId}`}
                     captcha={captcha}
+                    branding={branding}
                     onClose={() => {
                         close();
                         track('popup.close');

@@ -1,5 +1,6 @@
 import { ChevronsUpDown, Layers, Pencil, Plus } from 'lucide-react';
 import { Fragment, useState } from 'react';
+import { Button } from '@/components/ui/button';
 import {
     CtButton,
     CtInput,
@@ -84,7 +85,7 @@ export function JoinPill({
         <button
             type="button"
             aria-label={`Соединение условий: ${value === 'and' ? 'И' : 'ИЛИ'}`}
-            className="my-2 inline-flex h-6 items-center gap-1 bg-[#F1F0EE] px-2 text-xs text-[#746A5D] hover:text-[#3F3932]"
+            className="my-2 inline-flex h-6 items-center gap-1 rounded-sm bg-muted px-2 text-xs text-muted-foreground hover:text-foreground"
             onClick={() => onChange(value === 'and' ? 'or' : 'and')}
         >
             {value === 'and' ? 'И' : 'ИЛИ'}
@@ -155,10 +156,10 @@ export function ConditionsScreen({
     if (groups.length === 0) {
         return (
             <div className="flex min-h-[320px] flex-1 flex-col items-center justify-center gap-3 bg-white p-8 text-center">
-                <h2 className="text-lg text-[#1F282C]">
+                <h2 className="text-lg text-foreground">
                     Пока нет условий показа
                 </h2>
-                <p className="max-w-sm text-sm text-[#746A5D]">
+                <p className="max-w-sm text-sm text-muted-foreground">
                     Создайте набор условий, чтобы показывать виджет только
                     нужной аудитории
                 </p>
@@ -184,17 +185,17 @@ export function ConditionsScreen({
                             value={conditions.name}
                             placeholder="Набор условий"
                             maxLength={80}
-                            className="h-8 min-w-64 border border-[#8F9496] px-2 text-lg outline-none focus:border-[#3DAFCC]"
+                            className="h-9 min-w-64 rounded-md border border-input bg-transparent px-3 text-lg shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                             onChange={(event) =>
                                 setConditions({ name: event.target.value })
                             }
                         />
                     ) : (
-                        <h2 className="text-lg text-[#1F282C]">{title}</h2>
+                        <h2 className="text-lg text-foreground">{title}</h2>
                     )}
                     {editing && (
                         <Pencil
-                            className="size-4 text-[#3DAFCC]"
+                            className="size-4 text-primary"
                             aria-hidden="true"
                         />
                     )}
@@ -239,18 +240,20 @@ export function ConditionsScreen({
                         {groups.map((group, groupIndex) => (
                             <Fragment key={groupIndex}>
                                 {groupIndex > 0 && (
-                                    <span className="my-2 block text-[#746A5D]">
+                                    <span className="my-2 block text-muted-foreground">
                                         {conditions.join === 'and'
                                             ? 'и'
                                             : 'или'}
                                     </span>
                                 )}
                                 <span className="flex flex-wrap items-center gap-1.5">
-                                    <span className="text-[#746A5D]">(</span>
+                                    <span className="text-muted-foreground">
+                                        (
+                                    </span>
                                     {group.rules.map((rule, ruleIndex) => (
                                         <Fragment key={ruleIndex}>
                                             {ruleIndex > 0 && (
-                                                <span className="px-1 text-[#746A5D]">
+                                                <span className="px-1 text-muted-foreground">
                                                     {group.join === 'and'
                                                         ? 'и'
                                                         : 'или'}
@@ -265,7 +268,9 @@ export function ConditionsScreen({
                                             <Chip>{valueLabel(rule)}</Chip>
                                         </Fragment>
                                     ))}
-                                    <span className="text-[#746A5D]">)</span>
+                                    <span className="text-muted-foreground">
+                                        )
+                                    </span>
                                 </span>
                             </Fragment>
                         ))}
@@ -282,7 +287,7 @@ export function ConditionsScreen({
                                         }
                                     />
                                 )}
-                                <div className="bg-[#F0F0F0] p-4">
+                                <div className="bg-muted p-4">
                                     {group.rules.map((rule, ruleIndex) => (
                                         <Fragment key={ruleIndex}>
                                             {ruleIndex > 0 && (
@@ -353,7 +358,7 @@ export function ConditionsScreen({
                                     <div className="mt-2 flex justify-end">
                                         <button
                                             type="button"
-                                            className="inline-flex items-center gap-1 text-xs text-[#746A5D] hover:text-[#3F3932]"
+                                            className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
                                             onClick={() =>
                                                 setGroups(
                                                     groups.map((item, index) =>
@@ -394,15 +399,15 @@ export function ConditionsScreen({
                                 Добавить группу
                             </CtButton>
                             {picking && (
-                                <div className="absolute top-full left-0 z-10 mt-1 w-56 bg-[#746A5D] py-1 text-sm text-white shadow-lg">
-                                    <p className="px-3 py-1.5 text-xs opacity-80">
+                                <div className="absolute top-full left-0 z-10 mt-1 w-56 rounded-md border bg-popover p-1 text-sm text-popover-foreground shadow-md">
+                                    <p className="px-2 py-1.5 text-xs text-muted-foreground">
                                         Выберите условие
                                     </p>
                                     {groupCategories.map((category) => (
                                         <button
                                             key={category.label}
                                             type="button"
-                                            className="block w-full px-3 py-1.5 text-left hover:bg-white/10"
+                                            className="block w-full rounded-sm px-2 py-1.5 text-left hover:bg-accent hover:text-accent-foreground"
                                             onClick={() => {
                                                 setGroups([
                                                     ...groups,
@@ -427,10 +432,10 @@ export function ConditionsScreen({
                     </div>
                 )}
                 {(editing || dirty) && (
-                    <div className="flex items-center justify-end gap-2 bg-[#444B4C] px-4 py-3">
-                        <button
+                    <div className="flex items-center justify-end gap-2 border-t bg-background px-4 py-3">
+                        <Button
                             type="button"
-                            className="h-8 bg-[#8F9496] px-4 text-sm text-white hover:bg-[#7A8083]"
+                            variant="outline"
                             onClick={() => {
                                 if (dirty) {
                                     setConfirming(true);
@@ -440,14 +445,10 @@ export function ConditionsScreen({
                             }}
                         >
                             Отменить
-                        </button>
-                        <button
-                            type="submit"
-                            disabled={saving}
-                            className="h-8 bg-[#3DAFCC] px-4 text-sm text-white hover:bg-[#2D9CB8] disabled:bg-[#9ED7E5]"
-                        >
+                        </Button>
+                        <Button type="submit" disabled={saving}>
                             Сохранить
-                        </button>
+                        </Button>
                     </div>
                 )}
             </div>
@@ -551,7 +552,9 @@ function RuleValue({
 
     if (rule.type === 'visit') {
         if (rule.operator === 'unique') {
-            return <span className="text-sm text-[#8F9496]">Без срока</span>;
+            return (
+                <span className="text-sm text-muted-foreground">Без срока</span>
+            );
         }
 
         return (

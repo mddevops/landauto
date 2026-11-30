@@ -12,12 +12,22 @@ const root = document.getElementById('lf-root');
 const data = document.getElementById('lf-page-data');
 
 if (root && data?.textContent) {
-    const { payload, captcha, analytics } = JSON.parse(data.textContent) as {
+    const { payload, captcha, branding, analytics } = JSON.parse(
+        data.textContent,
+    ) as {
         payload: PublishedPagePayload;
         captcha: CaptchaConfig | null;
+        branding?: boolean;
         analytics?: { metrica: string | null };
     };
 
     connectMetrica(analytics?.metrica ?? null);
-    hydrateRoot(root, <PublishedSite payload={payload} captcha={captcha} />);
+    hydrateRoot(
+        root,
+        <PublishedSite
+            payload={payload}
+            captcha={captcha}
+            branding={branding ?? true}
+        />,
+    );
 }

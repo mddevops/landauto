@@ -42,6 +42,7 @@ type PreviewProps = {
     popups: PopupRuntime[];
     launcher: FloatingLauncher | null;
     captcha: CaptchaConfig | null;
+    branding: boolean;
     catalog: CatalogProps | null;
     pageContext: PageContext | null;
 };
@@ -57,6 +58,7 @@ export default function Preview({
     popups,
     launcher,
     captcha,
+    branding,
     catalog,
     pageContext,
 }: PreviewProps) {
@@ -221,6 +223,7 @@ export default function Preview({
                         })
                     }
                     captcha={captcha}
+                    branding={branding}
                     authenticated
                     onClose={close}
                 />

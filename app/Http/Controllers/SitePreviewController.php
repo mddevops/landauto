@@ -6,6 +6,7 @@ use App\Automotive\SectionCatalog;
 use App\Automotive\StockBindings;
 use App\Automotive\VehicleBindings;
 use App\Blocks\SiteComponents;
+use App\Enums\Entitlement;
 use App\Forms\Captcha\CaptchaVerifier;
 use App\Forms\SiteSecurityPolicy;
 use App\Models\BlockInstance;
@@ -17,6 +18,7 @@ use App\Popups\FloatingLauncher;
 use App\Popups\PopupRuntime;
 use App\Support\DesignerScope;
 use App\Support\SiteDesignTokens;
+use App\Support\WorkspaceEntitlements;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -29,15 +31,15 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class SitePreviewController extends Controller
 {
-    public function __invoke(Request $request, Site $site, DesignerScope $scope, VehicleBindings $vehicleBindings, StockBindings $stockBindings, PopupRuntime $popups, CaptchaVerifier $captcha, SectionCatalog $sections, SiteComponents $components): Response
+    public function __invoke(Request $request, Site $site, DesignerScope $scope, VehicleBindings $vehicleBindings, StockBindings $stockBindings, PopupRuntime $popups, CaptchaVerifier $captcha, SectionCatalog $sections, SiteComponents $components, WorkspaceEntitlements $entitlements): Response
     {
-        $response = $this->page($request, $site, $scope, $vehicleBindings, $stockBindings, $popups, $captcha, $sections, $components)->toResponse($request);
+        $response = $this->page($request, $site, $scope, $vehicleBindings, $stockBindings, $popups, $captcha, $sections, $components, $entitlements)->toResponse($request);
         $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
 
         return $response;
     }
 
-    private function page(Request $request, Site $site, DesignerScope $scope, VehicleBindings $vehicleBindings, StockBindings $stockBindings, PopupRuntime $popups, CaptchaVerifier $captcha, SectionCatalog $sections, SiteComponents $components): InertiaResponse
+    private function page(Request $request, Site $site, DesignerScope $scope, VehicleBindings $vehicleBindings, StockBindings $stockBindings, PopupRuntime $popups, CaptchaVerifier $captcha, SectionCatalog $sections, SiteComponents $components, WorkspaceEntitlements $entitlements): InertiaResponse
     {
         $scope->site($site);
         Gate::authorize('preview', $site);
@@ -102,6 +104,7 @@ class SitePreviewController extends Controller
             'popups' => $popups->forSite($site),
             'launcher' => FloatingLauncher::present($site),
             'captcha' => SiteSecurityPolicy::forSite($site)->captchaRequired && $captcha->isConfigured() ? $captcha->widget() : null,
+            'branding' => ! $entitlements->allows($site->workspace, Entitlement::RemoveBranding),
         ]);
     }
 }

@@ -210,8 +210,10 @@ function AutoBadge({
             aria-label={label}
             title={label}
             className={cn(
-                'rounded-sm px-1 text-[11px] leading-4 font-semibold text-white',
-                active ? 'bg-[#3DAFCC]' : 'bg-[#D4D4D4] hover:bg-[#B1B3B5]',
+                'rounded-sm px-1 text-[11px] leading-4 font-semibold',
+                active
+                    ? 'bg-primary text-primary-foreground'
+                    : 'bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground',
             )}
             onClick={() => onChange(!active)}
         >
@@ -266,7 +268,7 @@ function AddLink({
     return (
         <button
             type="button"
-            className="w-fit text-sm text-[#3DAFCC] hover:text-[#2D9CB8]"
+            className="w-fit text-sm text-primary hover:text-primary/80"
             onClick={() =>
                 onChange(
                     `${value}${value === '' || value.endsWith(' ') ? '' : ' '}${LINK_TEMPLATE}`,
@@ -405,7 +407,7 @@ function SectionToggle({
 }) {
     return (
         <div className="flex items-center justify-between">
-            <h3 className="text-base font-semibold text-[#1F282C]">{title}</h3>
+            <h3 className="text-base font-semibold text-foreground">{title}</h3>
             <CtSwitch checked={checked} onChange={onChange} label={title} />
         </div>
     );
@@ -750,7 +752,7 @@ export function FieldPanel({
             {onRemove && (
                 <button
                     type="button"
-                    className="inline-flex w-fit items-center gap-1.5 text-sm text-[#8F9496] hover:text-red-600"
+                    className="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-destructive"
                     onClick={onRemove}
                 >
                     <Trash2 className="size-4" aria-hidden="true" />
@@ -1047,10 +1049,10 @@ export function ButtonPanel({
                                     }
                                     title={label}
                                     className={cn(
-                                        'inline-flex h-9 items-center justify-center bg-[#F0F0F0] px-1 text-center text-[10px] leading-3',
+                                        'inline-flex h-9 items-center justify-center rounded-md border px-1 text-center text-[10px] leading-3 shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
                                         appearance.button_icon === key
-                                            ? 'text-[#3DAFCC] outline outline-[#3DAFCC]'
-                                            : 'text-[#8F9496] hover:text-[#3F3932]',
+                                            ? 'border-primary bg-accent text-accent-foreground'
+                                            : 'border-input bg-transparent text-muted-foreground hover:bg-accent hover:text-accent-foreground',
                                     )}
                                     onClick={() =>
                                         onPatch({ button_icon: key })
@@ -1224,7 +1226,7 @@ export function ConsentPanel({
     return (
         <div className="grid gap-4 pb-4">
             {items.map((item, index) => (
-                <div key={index} className="grid gap-3 bg-[#F7F7F7] p-3">
+                <div key={index} className="grid gap-3 bg-muted/50 p-3">
                     <div className="flex items-center justify-between">
                         <CtLabel>
                             {items.length > 1
@@ -1235,7 +1237,7 @@ export function ConsentPanel({
                             <button
                                 type="button"
                                 aria-label="Удалить блок согласия"
-                                className="text-[#C7C9CA] hover:text-[#8F9496]"
+                                className="text-muted-foreground hover:text-destructive"
                                 onClick={() =>
                                     onPatch({
                                         consent_items: items.filter(
@@ -1273,7 +1275,7 @@ export function ConsentPanel({
             {items.length < CONSENT_LIMIT && (
                 <button
                     type="button"
-                    className="inline-flex w-fit items-center gap-1.5 text-sm text-[#746A5D] hover:text-[#3F3932]"
+                    className="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
                     onClick={() =>
                         onPatch({
                             consent_items: [...items, defaultConsent()],
@@ -1452,12 +1454,12 @@ export function CopyrightPanel({
                     ).map(([value, label]) => (
                         <label
                             key={label}
-                            className="flex cursor-pointer items-center gap-2 text-sm text-[#1F282C]"
+                            className="flex cursor-pointer items-center gap-2 text-sm text-foreground"
                         >
                             <input
                                 type="radio"
                                 name="copyright-font"
-                                className="size-3.5 accent-[#3DAFCC]"
+                                className="size-3.5 accent-primary"
                                 checked={appearance.copyright_inherit === value}
                                 onChange={() =>
                                     onPatch({ copyright_inherit: value })
@@ -1643,7 +1645,7 @@ export function TimerPanel({
     return (
         <div className="grid pb-4">
             {device === 'desktop' && !appearance.media_file && (
-                <p className="bg-[#FFF8E5] px-3 py-2 text-sm text-[#746A5D]">
+                <p className="rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">
                     Таймер отображается поверх картинки: включите блок
                     «Картинка» и загрузите изображение.
                 </p>

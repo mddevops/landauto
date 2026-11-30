@@ -52,6 +52,7 @@ import {
     defaultLaunch,
     defaultRule,
     screenshotCanvas,
+    withBranding,
 } from '@/popups/launch';
 import type {
     CanvasBlock,
@@ -135,12 +136,15 @@ export function PopupStudio({
     popup,
     media,
     forms,
+    branding,
     onBack,
 }: {
     sitePublicId: string;
     popup?: ManagedPopup;
     media: Record<string, PopupMediaFile>;
     forms: FormChoice[];
+    /** Копирайт Landflow обязателен на форме (тариф без права его убрать). */
+    branding: boolean;
     onBack: () => void;
 }) {
     const [device, setDevice] = useState<'desktop' | 'mobile'>('desktop');
@@ -171,8 +175,10 @@ export function PopupStudio({
     const canvas = launch.canvas;
     const appearance =
         device === 'desktop' ? canvas.appearance : canvas.appearance_mobile;
-    const blocks =
-        device === 'desktop' ? canvas.desktop_blocks : canvas.mobile_blocks;
+    const blocks = withBranding(
+        device === 'desktop' ? canvas.desktop_blocks : canvas.mobile_blocks,
+        branding,
+    );
 
     function setLaunch(next: PopupLaunch) {
         form.setData('launch', next);
@@ -216,7 +222,7 @@ export function PopupStudio({
     }
 
     function toggleBlock(key: CanvasBlock) {
-        if (lockedBlocks.has(key)) {
+        if (lockedBlocks.has(key) || key === 'copyright') {
             return;
         }
 
@@ -620,6 +626,7 @@ export function PopupStudio({
                                             forms={forms}
                                             launch={launch}
                                             device={device}
+                                            branding={branding}
                                             onForm={(value) =>
                                                 form.setData('form', value)
                                             }
@@ -630,7 +637,7 @@ export function PopupStudio({
                                         />
                                     )}
                                     {popup && (
-                                        <div className="border-t border-[#EEEEEE] pt-3">
+                                        <div className="border-t pt-3">
                                             {confirmDelete ? (
                                                 <CtButton
                                                     tone="brown"
@@ -642,7 +649,7 @@ export function PopupStudio({
                                             ) : (
                                                 <button
                                                     type="button"
-                                                    className="inline-flex items-center gap-1.5 text-sm text-[#8F9496] hover:text-red-600"
+                                                    className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-destructive"
                                                     onClick={() =>
                                                         setConfirmDelete(true)
                                                     }
@@ -684,7 +691,7 @@ export function PopupStudio({
                     ) : (
                         <>
                             <div className="flex justify-center">
-                                <div className="inline-flex bg-[#DCD3C7] p-0.5 text-sm">
+                                <div className="inline-flex rounded-lg bg-muted p-[3px] text-sm">
                                     {(
                                         [
                                             ['data', 'Ввод данных'],
@@ -699,10 +706,10 @@ export function PopupStudio({
                                             type="button"
                                             aria-pressed={pane === id}
                                             className={cn(
-                                                'h-8 px-4',
+                                                'h-7 rounded-md px-3 font-medium transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
                                                 pane === id
-                                                    ? 'bg-[#CABCAA] text-[#3F3932]'
-                                                    : 'text-[#746A5D] hover:text-[#3F3932]',
+                                                    ? 'bg-background text-foreground shadow-sm'
+                                                    : 'text-muted-foreground hover:text-foreground',
                                             )}
                                             onClick={() => {
                                                 setPane(id);
@@ -830,6 +837,7 @@ export function PopupStudio({
                         title={form.data.title}
                         text={form.data.text}
                         canvas={canvas}
+                        branding={branding}
                         closeOnOverlay={form.data.close_on_overlay}
                         closeOnEscape={form.data.close_on_escape}
                         onExit={() => setPreview(false)}

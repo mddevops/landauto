@@ -228,6 +228,8 @@ function BackdropShape({
     onSelect?: () => void;
 }) {
     const file = usePopupMedia(appearance.backdrop_file);
+    // В опубликованных версиях до появления настройки поля нет: тогда без размытия.
+    const filter = `blur(${Math.max(0, appearance.backdrop_blur || 0)}px)`;
     const pick = onSelect
         ? {
               onClick: (event: { stopPropagation: () => void }) => {
@@ -245,7 +247,7 @@ function BackdropShape({
                     'absolute z-0 overflow-hidden',
                     onSelect && 'cursor-pointer',
                 )}
-                style={style}
+                style={{ ...style, filter }}
                 {...pick}
             >
                 {file ? (
@@ -267,6 +269,7 @@ function BackdropShape({
             {...pick}
             style={{
                 ...style,
+                filter,
                 background: gradientLook(
                     appearance.backdrop_gradient,
                     appearance.backdrop_from,

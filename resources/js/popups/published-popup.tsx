@@ -27,7 +27,7 @@ import type {
 import { PopupMediaProvider } from '@/components/widget/popup-media';
 import { cn } from '@/lib/utils';
 import { bindFields, designErrors, formValues } from '@/popups/form-binding';
-import { confirmClose } from '@/popups/launch';
+import { confirmClose, withBranding } from '@/popups/launch';
 import type { PopupCanvas } from '@/popups/launch';
 
 const noop = () => undefined;
@@ -71,6 +71,7 @@ export function PublishedPopup({
     form,
     tokens,
     captcha = null,
+    branding,
     siteId,
     onSubmit,
     onEvent,
@@ -82,6 +83,8 @@ export function PublishedPopup({
     form: FormRuntime | null;
     tokens: DesignTokens;
     captcha?: CaptchaConfig | null;
+    /** Копирайт на форме определяет тариф: он есть, пока его нельзя убрать. */
+    branding: boolean;
     siteId: string;
     onSubmit: (
         values: FormValues,
@@ -95,7 +98,11 @@ export function PublishedPopup({
 }) {
     const phone = usePhoneScreen();
     const appearance = phone ? canvas.appearance_mobile : canvas.appearance;
-    const blocks = phone ? canvas.mobile_blocks : canvas.desktop_blocks;
+    const stored = phone ? canvas.mobile_blocks : canvas.desktop_blocks;
+    const blocks = useMemo(
+        () => withBranding(stored, branding),
+        [stored, branding],
+    );
     const view: ConfirmView = phone
         ? 'mobile'
         : canvas.confirmation_kind === 'replace'

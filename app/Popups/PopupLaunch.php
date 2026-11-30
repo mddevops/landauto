@@ -210,8 +210,8 @@ final class PopupLaunch
         $blocks = [
             'logo' => true, 'title' => true, 'subtitle' => true, 'name' => true, 'phone' => true,
             'email' => true, 'comment' => true, 'call_time' => true, 'department' => true,
-            'button' => true, 'consent' => true, 'copyright' => true, 'image' => true,
-            'close' => true, 'ad_label' => true, 'promo_timer' => true, 'backdrop' => true,
+            'button' => true, 'consent' => true, 'copyright' => false, 'image' => true,
+            'close' => true, 'ad_label' => true, 'promo_timer' => true, 'backdrop' => false,
             'media' => false,
         ];
 
@@ -285,6 +285,7 @@ final class PopupLaunch
             'backdrop_corner' => 'bottom-right',
             'backdrop_x' => -85,
             'backdrop_y' => -30,
+            'backdrop_blur' => 4,
             'call_time_variant' => 'bullets',
             'call_time_size' => 12,
             'call_time_line' => 14,
@@ -624,6 +625,7 @@ final class PopupLaunch
             'backdrop_corner' => $choice($input['backdrop_corner'] ?? null, $corners, $defaults['backdrop_corner']),
             'backdrop_x' => $int($input['backdrop_x'] ?? null, -600, 600, $defaults['backdrop_x']),
             'backdrop_y' => $int($input['backdrop_y'] ?? null, -600, 600, $defaults['backdrop_y']),
+            'backdrop_blur' => $int($input['backdrop_blur'] ?? null, 0, 50, $defaults['backdrop_blur']),
             'call_time_variant' => $choice($input['call_time_variant'] ?? null, ['bullets', 'row'], $defaults['call_time_variant']),
             'call_time_size' => $int($input['call_time_size'] ?? null, 8, 32, $defaults['call_time_size']),
             'call_time_line' => $int($input['call_time_line'] ?? null, 8, 48, $defaults['call_time_line']),

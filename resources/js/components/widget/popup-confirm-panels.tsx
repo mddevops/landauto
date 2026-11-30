@@ -39,7 +39,7 @@ export function ConfirmIconPanel({
             value: icon,
             label: CONFIRM_ICON_LABELS[icon],
             icon: (
-                <span className="inline-flex size-4 shrink-0 text-[#746A5D]">
+                <span className="inline-flex size-4 shrink-0 text-muted-foreground">
                     <ConfirmGlyph icon={icon} color="currentColor" />
                 </span>
             ),
@@ -101,8 +101,8 @@ export function ConfirmIconPanel({
                 />
             </div>
             {margins && (
-                <section className="grid gap-4 border-t border-[#EEEEEE] pt-5">
-                    <h3 className="text-base font-semibold text-[#1F282C]">
+                <section className="grid gap-4 border-t pt-5">
+                    <h3 className="text-base font-semibold text-foreground">
                         Внешние отступы
                     </h3>
                     <div className="grid grid-cols-2 gap-3">

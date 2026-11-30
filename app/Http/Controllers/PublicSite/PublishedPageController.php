@@ -45,6 +45,7 @@ class PublishedPageController extends Controller
         // CAPTCHA is a live security setting: the widget follows what the server enforces now.
         $widget = SiteSecurityPolicy::forSite($site)->captchaRequired && $captcha->isConfigured() ? $captcha->widget() : null;
 
+        $branding = ! $entitlements->allows($site->workspace, Entitlement::RemoveBranding);
         $base = ResolvePublicSite::basePath($request);
         $metrica = $pages->metrica($site, $version);
         $payload = json_decode(PublicBasePath::apply($artifact['payload'], $base), false, 512, JSON_THROW_ON_ERROR);
@@ -61,9 +62,9 @@ class PublishedPageController extends Controller
             'html' => PublicBasePath::apply($artifact['html'], $base),
             'nativeStylesheet' => $nativeStylesheet === null ? null : $base.$nativeStylesheet,
             // Live entitlement, outside the stored HTML: upgrading or downgrading needs no republish.
-            'branding' => ! $entitlements->allows($site->workspace, Entitlement::RemoveBranding),
+            'branding' => $branding,
             'data' => json_encode(
-                ['payload' => $payload, 'captcha' => $widget, 'analytics' => ['metrica' => $metrica['counter_id'] ?? null]],
+                ['payload' => $payload, 'captcha' => $widget, 'branding' => $branding, 'analytics' => ['metrica' => $metrica['counter_id'] ?? null]],
                 self::JSON_FLAGS,
             ),
             'metricaCounter' => $metrica['counter_id'] ?? null,

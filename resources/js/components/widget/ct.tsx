@@ -21,6 +21,8 @@ import type {
     ReactElement,
     ReactNode,
 } from 'react';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
 
 /**
@@ -46,7 +48,7 @@ export const ct = {
 } as const;
 
 export const fieldBox =
-    'h-8 w-full border border-[#8F9496] bg-white px-2 text-sm text-[#1F282C] outline-none focus:border-[#3DAFCC] disabled:bg-[#F0F0F0] disabled:text-[#8F9496]';
+    'flex h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:bg-input/30';
 
 export function CtLabel({
     children,
@@ -65,8 +67,8 @@ export function CtLabel({
         <label
             htmlFor={htmlFor}
             className={cn(
-                'flex items-center gap-1.5 text-sm leading-[18px]',
-                muted ? 'text-[#746A5D]' : 'text-[#1F282C]',
+                'flex items-center gap-1.5 text-sm leading-none font-medium select-none',
+                muted ? 'text-muted-foreground' : 'text-foreground',
                 className,
             )}
         >
@@ -80,7 +82,7 @@ export function CtHelp() {
     return (
         <span
             aria-hidden="true"
-            className="inline-flex size-3.5 items-center justify-center rounded-full bg-[#D4D4D4] text-[10px] leading-none font-bold text-white"
+            className="inline-flex size-3.5 items-center justify-center rounded-full bg-muted text-[10px] leading-none font-bold text-muted-foreground"
         >
             ?
         </span>
@@ -174,7 +176,7 @@ export function CtSelect({
                 className={cn(
                     fieldBox,
                     'flex items-center gap-2 text-left',
-                    open && 'border-[#3DAFCC]',
+                    open && 'border-ring ring-[3px] ring-ring/50',
                 )}
                 onClick={() => setOpen((state) => !state)}
                 onKeyDown={(event) => {
@@ -187,7 +189,7 @@ export function CtSelect({
                 <span
                     className={cn(
                         'min-w-0 flex-1 truncate',
-                        !current && 'text-[#8F9496]',
+                        !current && 'text-muted-foreground',
                     )}
                 >
                     {current?.label ?? placeholder}
@@ -195,7 +197,7 @@ export function CtSelect({
                 <ChevronDown
                     aria-hidden="true"
                     className={cn(
-                        'size-4 shrink-0 text-[#1F282C] transition-transform',
+                        'size-4 shrink-0 opacity-50 transition-transform',
                         open && 'rotate-180',
                     )}
                 />
@@ -204,7 +206,7 @@ export function CtSelect({
                 <ul
                     id={listId}
                     role="listbox"
-                    className="absolute top-full right-0 left-0 z-30 max-h-60 overflow-y-auto border border-[#8F9496] bg-white py-1 shadow-md"
+                    className="absolute top-full right-0 left-0 z-30 mt-1 max-h-60 overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
                 >
                     {options.map((option) => (
                         <li
@@ -213,9 +215,9 @@ export function CtSelect({
                             aria-selected={option.value === value}
                             aria-disabled={option.disabled}
                             className={cn(
-                                'flex h-8 cursor-pointer items-center gap-2 px-2 text-sm text-[#1F282C] hover:bg-[#FFF6DD]',
+                                'relative flex cursor-pointer items-center gap-2 rounded-sm py-1.5 pr-8 pl-2 text-sm hover:bg-accent hover:text-accent-foreground',
                                 option.disabled &&
-                                    'cursor-not-allowed text-[#8F9496] hover:bg-transparent',
+                                    'cursor-not-allowed opacity-50 hover:bg-transparent',
                             )}
                             onClick={() => {
                                 if (option.disabled) {
@@ -233,7 +235,7 @@ export function CtSelect({
                             {option.value === value && (
                                 <Check
                                     aria-hidden="true"
-                                    className="size-4 shrink-0 text-[#3DAFCC]"
+                                    className="absolute right-2 size-4"
                                 />
                             )}
                         </li>
@@ -360,7 +362,7 @@ export function CtNumber({
                 }}
                 className={cn(
                     fieldBox,
-                    suffix || badge ? 'pr-10' : 'pr-2',
+                    suffix || badge ? 'pr-10' : 'pr-3',
                     '[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none',
                 )}
                 onChange={(event) => {
@@ -388,14 +390,14 @@ export function CtNumber({
                 }}
             />
             {suffix && !badge && (
-                <span className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-sm text-[#8F9496]">
+                <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sm text-muted-foreground">
                     {suffix}
                 </span>
             )}
             {badge && (
                 <button
                     type="button"
-                    className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded-sm bg-[#3DAFCC] px-1.5 py-0.5 text-xs text-white"
+                    className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded-sm bg-primary px-1.5 py-0.5 text-xs text-primary-foreground hover:bg-primary/90"
                     onClick={onBadge}
                 >
                     {badge}
@@ -405,13 +407,17 @@ export function CtNumber({
                 <>
                     <span
                         aria-hidden="true"
-                        className="pointer-events-none absolute bottom-0 left-0 h-0.5 bg-[#3DAFCC]"
-                        style={{ width: `${percent}%` }}
+                        className="pointer-events-none absolute bottom-0 left-2 h-0.5 rounded-full bg-primary"
+                        style={{
+                            width: `calc((100% - 1rem) * ${percent / 100})`,
+                        }}
                     />
                     <span
                         aria-hidden="true"
-                        className="pointer-events-none absolute bottom-0 size-2 -translate-x-1/2 translate-y-1/2 rounded-full bg-[#3DAFCC]"
-                        style={{ left: `${percent}%` }}
+                        className="pointer-events-none absolute bottom-0 size-2 -translate-x-1/2 translate-y-1/2 rounded-full bg-primary"
+                        style={{
+                            left: `calc(0.5rem + (100% - 1rem) * ${percent / 100})`,
+                        }}
                     />
                     <input
                         type="range"
@@ -420,7 +426,7 @@ export function CtNumber({
                         min={min}
                         max={max}
                         value={Math.min(max, Math.max(min, value))}
-                        className="absolute -bottom-1.5 left-0 h-3 w-full cursor-pointer opacity-0"
+                        className="absolute -bottom-1.5 left-2 h-3 w-[calc(100%-1rem)] cursor-pointer opacity-0"
                         onChange={(event) =>
                             onChange(Number(event.target.value))
                         }
@@ -511,44 +517,26 @@ export function CtCheckbox({
 
     return (
         <div className="flex items-start gap-2">
-            <button
-                type="button"
+            <Checkbox
                 id={controlId}
-                role="checkbox"
-                aria-checked={checked}
+                checked={checked}
                 aria-label={ariaLabel}
                 disabled={disabled}
-                className={cn(
-                    'mt-0.5 inline-flex size-3.5 shrink-0 items-center justify-center border',
-                    checked && !disabled && 'border-[#3DAFCC] bg-[#3DAFCC]',
-                    checked && disabled && 'border-[#B1B3B5] bg-[#FAFAFA]',
-                    !checked && 'border-[#8F9496] bg-white',
-                    !disabled && 'cursor-pointer',
-                )}
-                onClick={() => onCheckedChange?.(!checked)}
-            >
-                {checked && (
-                    <Check
-                        aria-hidden="true"
-                        strokeWidth={3}
-                        className={cn(
-                            'size-2.5',
-                            disabled ? 'text-[#B1B3B5]' : 'text-white',
-                        )}
-                    />
-                )}
-            </button>
+                className="mt-px"
+                onCheckedChange={() => onCheckedChange?.(!checked)}
+            />
             {(label || hint) && (
                 <label
                     htmlFor={controlId}
                     className={cn(
-                        'text-sm leading-[18px] text-[#1F282C]',
+                        'text-sm leading-snug text-foreground',
                         !disabled && 'cursor-pointer',
+                        disabled && 'opacity-50',
                     )}
                 >
                     {label}
                     {hint && (
-                        <span className="mt-0.5 block text-xs text-[#ADA7A0]">
+                        <span className="mt-0.5 block text-xs text-muted-foreground">
                             {hint}
                         </span>
                     )}
@@ -597,17 +585,13 @@ export function CtSwitch({
             role="switch"
             aria-checked={checked}
             aria-label={label}
-            className={cn(
-                'relative h-5 w-9 shrink-0 rounded-full transition-colors',
-                checked ? 'bg-[#3DAFCC]' : 'bg-[#CCC9C2]',
-            )}
+            data-state={checked ? 'checked' : 'unchecked'}
+            className="peer inline-flex h-[1.15rem] w-8 shrink-0 items-center rounded-full border border-transparent shadow-xs transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-primary data-[state=unchecked]:bg-input"
             onClick={() => onChange(!checked)}
         >
             <span
-                className={cn(
-                    'absolute top-0.5 size-4 rounded-full bg-white transition-all',
-                    checked ? 'left-[18px]' : 'left-0.5',
-                )}
+                data-state={checked ? 'checked' : 'unchecked'}
+                className="pointer-events-none block size-4 rounded-full bg-background ring-0 transition-transform data-[state=checked]:translate-x-[calc(100%-2px)] data-[state=unchecked]:translate-x-0"
             />
         </button>
     );
@@ -624,25 +608,22 @@ export function CtButton({
     icon?: ReactNode;
 }) {
     return (
-        <button
+        <Button
             type="button"
+            size="sm"
+            variant={
+                tone === 'sand'
+                    ? 'secondary'
+                    : tone === 'ghost'
+                      ? 'ghost'
+                      : 'default'
+            }
             {...props}
-            className={cn(
-                'inline-flex h-8 items-center gap-1.5 px-3 text-sm',
-                tone === 'brown' &&
-                    'bg-[#746A5D] text-white hover:bg-[#5C5449]',
-                tone === 'sand' &&
-                    'bg-[#E6DFD4] text-[#5C5449] hover:bg-[#DCD3C7]',
-                tone === 'accent' &&
-                    'bg-[#3DAFCC] text-white hover:bg-[#2D9CB8]',
-                tone === 'ghost' && 'text-[#746A5D] hover:text-[#3F3932]',
-                'disabled:cursor-not-allowed disabled:opacity-60',
-                className,
-            )}
+            className={className}
         >
             {icon}
             {children}
-        </button>
+        </Button>
     );
 }
 
@@ -668,10 +649,10 @@ export function CtColor({
 
     return (
         <div className="flex items-center gap-2">
-            <label className="relative flex h-8 min-w-0 flex-1 items-center gap-1 border border-[#8F9496] bg-white pl-1 text-sm focus-within:border-[#3DAFCC]">
+            <label className="relative flex h-9 min-w-0 flex-1 items-center gap-1.5 rounded-md border border-input bg-transparent pl-1.5 text-sm shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 dark:bg-input/30">
                 <span
                     className={cn(
-                        'inline-block h-5 border border-black/10',
+                        'inline-block h-5 rounded-sm border border-black/10',
                         compact ? 'w-5' : 'w-9',
                     )}
                     style={{ background: color }}
@@ -686,15 +667,15 @@ export function CtColor({
                 {!compact && (
                     <ChevronDown
                         aria-hidden="true"
-                        className="size-3.5 shrink-0 text-[#8F9496]"
+                        className="size-3.5 shrink-0 text-muted-foreground"
                     />
                 )}
-                <span className="text-[#8F9496]">#</span>
+                <span className="text-muted-foreground">#</span>
                 <input
                     aria-label={`${label}: HEX`}
                     value={draft ?? hex}
                     maxLength={6}
-                    className="w-full min-w-0 bg-transparent text-[#1F282C] uppercase outline-none"
+                    className="w-full min-w-0 bg-transparent pr-3 text-foreground uppercase outline-none"
                     onChange={(event) => {
                         const value = event.target.value
                             .replace(/[^0-9a-fA-F]/g, '')
@@ -764,7 +745,7 @@ export function CtIconChoice<T extends string>({
         <div
             role="radiogroup"
             aria-label={label}
-            className="flex h-9 items-center justify-between bg-[#F0F0F0] px-2"
+            className="flex h-9 items-center justify-between rounded-lg bg-muted p-[3px]"
         >
             {items.map((item) => (
                 <button
@@ -775,10 +756,10 @@ export function CtIconChoice<T extends string>({
                     aria-label={item.label}
                     title={item.label}
                     className={cn(
-                        'inline-flex size-7 items-center justify-center',
+                        'inline-flex h-full flex-1 items-center justify-center rounded-md transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
                         value === item.value
-                            ? 'text-[#3DAFCC]'
-                            : 'text-[#8F9496] hover:text-[#3F3932]',
+                            ? 'bg-background text-foreground shadow-sm'
+                            : 'text-muted-foreground hover:text-foreground',
                     )}
                     onClick={() => onChange(item.value)}
                 >
@@ -849,14 +830,10 @@ export function CtSection({
 }) {
     return (
         <section
-            className={cn(
-                'grid gap-4 py-5',
-                !first && 'border-t border-[#EEEEEE]',
-                className,
-            )}
+            className={cn('grid gap-4 py-5', !first && 'border-t', className)}
         >
             {title && (
-                <h3 className="flex items-center gap-1.5 text-base font-semibold text-[#1F282C]">
+                <h3 className="flex items-center gap-1.5 text-base font-semibold text-foreground">
                     {title}
                     {help && <CtHelp />}
                 </h3>
@@ -879,22 +856,26 @@ export function PanelHead({
 }) {
     return (
         <div className="relative pb-3">
-            <p className="text-[13px] leading-4 text-[#8F9496]">{caption}</p>
+            <p className="text-[13px] leading-4 text-muted-foreground">
+                {caption}
+            </p>
             <div className="mt-1 flex items-center">
                 {switcher ?? (
-                    <h2 className="text-base font-semibold text-[#1F282C]">
+                    <h2 className="text-base font-semibold text-foreground">
                         {title}
                     </h2>
                 )}
                 {onClose && (
-                    <button
+                    <Button
                         type="button"
+                        variant="ghost"
+                        size="icon-sm"
                         aria-label="Закрыть настройки элемента"
-                        className="ml-auto text-[#1F282C] hover:text-[#3DAFCC]"
+                        className="ml-auto"
                         onClick={onClose}
                     >
-                        <X className="size-5" />
-                    </button>
+                        <X aria-hidden="true" />
+                    </Button>
                 )}
             </div>
         </div>
@@ -936,7 +917,7 @@ export function ElementSwitcher({
                 type="button"
                 aria-haspopup="listbox"
                 aria-expanded={open}
-                className="flex items-center gap-1 text-base font-semibold text-[#1F282C]"
+                className="flex items-center gap-1 rounded-sm text-base font-semibold text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 onClick={() => setOpen((state) => !state)}
             >
                 {current?.label}
@@ -945,7 +926,7 @@ export function ElementSwitcher({
             {open && (
                 <ul
                     role="listbox"
-                    className="absolute top-full left-[-6px] z-30 mt-1 max-h-[360px] w-[calc(100%+80px)] min-w-64 overflow-y-auto bg-white py-1 text-sm font-normal shadow-lg"
+                    className="absolute top-full left-[-6px] z-30 mt-1 max-h-[360px] w-[calc(100%+80px)] min-w-64 overflow-y-auto rounded-md border bg-popover p-1 text-sm font-normal text-popover-foreground shadow-md"
                 >
                     {items.map((item) => (
                         <li
@@ -953,8 +934,8 @@ export function ElementSwitcher({
                             role="option"
                             aria-selected={item.value === value}
                             className={cn(
-                                'cursor-pointer px-1.5 py-1.5 text-[#1F282C] hover:bg-[#FFF6DD]',
-                                item.value === value && 'bg-[#FFF6DD]',
+                                'cursor-pointer rounded-sm px-2 py-1.5 hover:bg-accent hover:text-accent-foreground',
+                                item.value === value && 'bg-accent',
                             )}
                             onClick={() => {
                                 onChange(item.value);
@@ -980,15 +961,17 @@ export function LockToggle({
     const Icon = locked ? Lock : LockOpen;
 
     return (
-        <button
+        <Button
             type="button"
+            variant={locked ? 'secondary' : 'ghost'}
+            size="icon"
             aria-pressed={locked}
             aria-label="Сохранять пропорции"
-            className="mt-6 inline-flex size-6 items-center justify-center text-[#3DAFCC]"
+            className="mt-5"
             onClick={() => onChange(!locked)}
         >
-            <Icon className="size-4" aria-hidden="true" />
-        </button>
+            <Icon aria-hidden="true" />
+        </Button>
     );
 }
 
@@ -1004,18 +987,18 @@ export function IconGhost({
     const Icon = kind === 'pencil' ? Pencil : Trash2;
 
     return (
-        <button
+        <Button
             type="button"
+            variant="ghost"
+            size="icon-xs"
             aria-label={label}
             className={cn(
-                'inline-flex size-6 items-center justify-center',
-                kind === 'pencil'
-                    ? 'text-[#3DAFCC] hover:text-[#2D9CB8]'
-                    : 'text-[#C7C9CA] hover:text-[#8F9496]',
+                'text-muted-foreground',
+                kind === 'trash' && 'hover:text-destructive',
             )}
             onClick={onClick}
         >
-            <Icon className="size-4" aria-hidden="true" />
-        </button>
+            <Icon aria-hidden="true" />
+        </Button>
     );
 }

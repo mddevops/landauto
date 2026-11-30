@@ -68,6 +68,28 @@ class PopupDesignTest extends TestCase
         $this->assertSame(700, $roomy['canvas']['appearance']['media_width']);
     }
 
+    public function test_backdrop_blur_defaults_to_four_and_is_clamped(): void
+    {
+        $blur = fn (mixed $value): int => PopupLaunch::present(['canvas' => ['appearance' => ['backdrop_blur' => $value]]])['canvas']['appearance']['backdrop_blur'];
+
+        $this->assertSame(4, PopupLaunch::present(['canvas' => []])['canvas']['appearance']['backdrop_blur']);
+        $this->assertSame(0, $blur(0));
+        $this->assertSame(50, $blur(50));
+        $this->assertSame(4, $blur(51));
+        $this->assertSame(4, $blur(-5));
+        $this->assertSame(4, $blur('junk'));
+    }
+
+    public function test_backdrop_and_copyright_are_off_for_a_new_popup(): void
+    {
+        $canvas = PopupLaunch::present(['canvas' => []])['canvas'];
+
+        foreach (['desktop_blocks', 'mobile_blocks'] as $key) {
+            $this->assertFalse($canvas[$key]['backdrop']);
+            $this->assertFalse($canvas[$key]['copyright']);
+        }
+    }
+
     public function test_timer_settings_are_validated(): void
     {
         $valid = PopupDesign::normalize([

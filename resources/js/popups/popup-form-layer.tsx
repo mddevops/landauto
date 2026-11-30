@@ -14,6 +14,7 @@ export function PopupFormLayer({
     pagePublicId,
     formAction,
     captcha = null,
+    branding = true,
     authenticated = false,
     onClose,
     onFormEvent,
@@ -23,6 +24,8 @@ export function PopupFormLayer({
     pagePublicId: string;
     formAction: (formId: string) => string;
     captcha?: CaptchaConfig | null;
+    /** Копирайт Landflow на форме: нужен, пока тариф не даёт его убрать. */
+    branding?: boolean;
     authenticated?: boolean;
     onClose: () => void;
     onFormEvent?: (
@@ -69,6 +72,7 @@ export function PopupFormLayer({
                 form={openedForm}
                 tokens={design}
                 captcha={captcha}
+                branding={branding}
                 siteId={opened.popup.public_id}
                 onSubmit={submit}
                 onEvent={(event) => onFormEvent?.(event, opened.context)}

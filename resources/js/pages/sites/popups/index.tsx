@@ -24,6 +24,7 @@ type WidgetIndexProps = {
         sizes: Choice[];
         animations: Choice[];
     };
+    branding: boolean;
     can: { editPopups: boolean };
 };
 
@@ -38,6 +39,7 @@ export default function WidgetIndex({
     popups,
     media,
     forms,
+    branding,
     can,
 }: WidgetIndexProps) {
     const [screen, setScreen] = useState<Screen>({ kind: 'home' });
@@ -66,6 +68,7 @@ export default function WidgetIndex({
                     popup={screen.popup}
                     media={media}
                     forms={forms}
+                    branding={branding}
                     onBack={home}
                 />
             </>

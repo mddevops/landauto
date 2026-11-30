@@ -1,6 +1,5 @@
 import { usePage } from '@inertiajs/react';
 import {
-    ArrowLeft,
     BookOpen,
     ChevronDown,
     ChevronLeft,
@@ -21,11 +20,12 @@ import type { ReactNode } from 'react';
 import {
     ColorRow,
     CtButton,
-    CtSwitch,
-    IconGhost,
     LabeledSelect,
     fieldBox,
 } from '@/components/widget/ct';
+import { Button } from '@/components/ui/button';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { cn } from '@/lib/utils';
 import { SCREEN_POSITIONS } from '@/popups/launcher';
 import type { ScreenPosition } from '@/popups/launcher';
@@ -48,54 +48,54 @@ export function DeviceToggle({
 }) {
     return (
         <div className="flex items-center justify-center gap-3">
-            <div className="flex bg-[#DCD3C7] p-0.5">
+            <ToggleGroup
+                type="single"
+                variant="outline"
+                size="sm"
+                value={device}
+                aria-label="Устройство"
+                onValueChange={(value) => {
+                    if (value === 'desktop' || value === 'mobile') {
+                        onDevice(value);
+                    }
+                }}
+            >
                 {(
                     [
                         ['desktop', Monitor, 'Десктоп'],
                         ['mobile', Smartphone, 'Телефон'],
                     ] as const
                 ).map(([id, Icon, label]) => (
-                    <button
+                    <ToggleGroupItem
                         key={id}
-                        type="button"
-                        aria-pressed={device === id}
+                        value={id}
                         aria-label={label}
-                        className={cn(
-                            'inline-flex h-7 w-10 items-center justify-center',
-                            device === id
-                                ? 'bg-[#CABCAA] text-[#3F3932]'
-                                : 'text-[#746A5D] hover:text-[#3F3932]',
-                        )}
-                        onClick={() => onDevice(id)}
+                        className="w-10"
                     >
                         <Icon className="size-4" aria-hidden="true" />
-                    </button>
+                    </ToggleGroupItem>
                 ))}
-            </div>
+            </ToggleGroup>
             {device === 'mobile' && phone && <PhoneToolbar view={phone} />}
             {onPreview && (
-                <button
+                <Button
                     type="button"
-                    className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#DCD3C7] px-4 text-sm text-[#746A5D] hover:text-[#3F3932]"
+                    variant="outline"
+                    size="sm"
                     onClick={onPreview}
                 >
-                    <Eye className="size-4" aria-hidden="true" />
+                    <Eye aria-hidden="true" />
                     Предпросмотр
-                </button>
+                </Button>
             )}
         </div>
     );
 }
 
 export function StudioFrame({
-    title,
-    onTitle,
-    onBack,
     tabs,
     tab,
     onTab,
-    enabled,
-    onEnabled,
     children,
     panel,
     dirty,
@@ -122,7 +122,6 @@ export function StudioFrame({
     wide?: boolean;
     toolbar?: ReactNode;
 }) {
-    const [renaming, setRenaming] = useState(false);
     const [confirming, setConfirming] = useState(false);
     const panelScroll = useRef<HTMLDivElement>(null);
 
@@ -131,87 +130,33 @@ export function StudioFrame({
     }, [panelKey]);
 
     return (
-        <div className="relative flex min-h-[calc(100svh-4rem)] flex-1 bg-[#E7DFD5] text-[#1F282C]">
-            <div className="flex min-w-0 flex-1 flex-col px-6 pb-6">
-                <header className="flex h-[68px] items-center gap-4 pt-3">
-                    <button
-                        type="button"
-                        aria-label="Назад к виджету"
-                        className="text-[#746A5D] hover:text-[#3F3932]"
-                        onClick={onBack}
-                    >
-                        <ArrowLeft className="size-5" aria-hidden="true" />
-                    </button>
-                    <span className="h-7 w-px bg-[#CABCAA]" aria-hidden />
-                    {enabled !== undefined && onEnabled && (
-                        <CtSwitch
-                            checked={enabled}
-                            onChange={onEnabled}
-                            label="Включить"
-                        />
-                    )}
-                    {renaming && onTitle ? (
-                        <input
-                            autoFocus
-                            aria-label="Название"
-                            value={title}
-                            maxLength={120}
-                            className="h-9 min-w-64 border border-[#3DAFCC] bg-white px-2 text-2xl outline-none"
-                            onChange={(event) => onTitle(event.target.value)}
-                            onBlur={() => setRenaming(false)}
-                            onKeyDown={(event) => {
-                                if (event.key === 'Enter') {
-                                    event.preventDefault();
-                                    setRenaming(false);
-                                }
-                            }}
-                        />
-                    ) : (
-                        <h1 className="text-2xl leading-8 font-normal">
-                            {title}
-                        </h1>
-                    )}
-                    {onTitle && !renaming && (
-                        <IconGhost
-                            label="Переименовать"
-                            kind="pencil"
-                            onClick={() => setRenaming(true)}
-                        />
-                    )}
-                </header>
-                <nav
-                    aria-label="Разделы виджета"
-                    className="flex border-b border-[#CABCAA]"
+        <div className="relative flex min-h-0 flex-1 flex-col text-foreground lg:h-[calc(100svh-5rem)] lg:flex-none lg:flex-row lg:overflow-hidden group-has-data-[collapsible=icon]/sidebar-wrapper:lg:h-[calc(100svh-4rem)]">
+            <div className="flex min-w-0 flex-1 flex-col px-6 pt-4 pb-6 lg:overflow-auto">
+                <Tabs
+                    value={tab}
+                    onValueChange={(value) => onTab?.(value)}
+                    className="gap-0"
                 >
-                    {tabs.map((item) => (
-                        <button
-                            key={item.id}
-                            type="button"
-                            aria-current={tab === item.id ? 'page' : undefined}
-                            className={cn(
-                                '-mb-px border-b-[3px] px-3 py-3 text-[15px] leading-5',
-                                tab === item.id
-                                    ? 'border-[#3DAFCC] text-[#3F3932]'
-                                    : 'border-transparent text-[#746A5D] hover:text-[#3F3932]',
-                            )}
-                            onClick={() => onTab?.(item.id)}
-                        >
-                            {item.label}
-                        </button>
-                    ))}
-                    <div className="ml-auto flex items-center pb-1">
-                        {toolbar}
+                    <div className="flex items-center gap-3">
+                        <TabsList aria-label="Разделы виджета">
+                            {tabs.map((item) => (
+                                <TabsTrigger key={item.id} value={item.id}>
+                                    {item.label}
+                                </TabsTrigger>
+                            ))}
+                        </TabsList>
+                        <div className="ml-auto flex items-center">
+                            {toolbar}
+                        </div>
                     </div>
-                </nav>
-                <div className="flex min-h-0 flex-1 flex-col pt-5">
-                    {children}
-                </div>
+                </Tabs>
+                <div className="flex flex-1 flex-col pt-5">{children}</div>
             </div>
             {!wide && (
-                <aside className="flex w-full shrink-0 flex-col bg-white shadow-[-6px_0_10px_-4px_rgba(63,57,50,0.22)] lg:sticky lg:top-0 lg:h-svh lg:w-[430px]">
+                <aside className="flex w-full shrink-0 flex-col overflow-hidden border-t bg-background lg:w-[430px] lg:border-t-0 lg:border-l">
                     <div
                         ref={panelScroll}
-                        className="min-h-0 flex-1 overflow-y-auto px-4 pt-4"
+                        className="min-h-0 flex-1 overflow-y-auto px-4 py-4"
                     >
                         {panel}
                     </div>
@@ -246,27 +191,22 @@ export function DiscardConfirm({
         <div
             role="alertdialog"
             aria-label="Отмена изменений"
-            className="absolute top-4 left-4 z-40 w-[380px] bg-[#1F282C] px-4 py-3 text-[13px] leading-[18px] text-white shadow-lg"
+            className="absolute top-4 left-4 z-40 w-[380px] rounded-md border bg-popover px-4 py-3 text-sm text-popover-foreground shadow-md"
         >
             <p>
                 Все несохраненные изменения будут потеряны. Вы уверены, что
                 хотите продолжить?
             </p>
-            <div className="mt-2 flex gap-2">
-                <CtButton
-                    tone="accent"
-                    className="h-6 px-3 text-[13px]"
-                    onClick={onYes}
-                >
-                    Да
-                </CtButton>
-                <button
+            <div className="mt-3 flex gap-2">
+                <CtButton onClick={onYes}>Да</CtButton>
+                <Button
                     type="button"
-                    className="px-2 text-[13px] text-white/80 hover:text-white"
+                    variant="outline"
+                    size="sm"
                     onClick={onNo}
                 >
                     Нет
-                </button>
+                </Button>
             </div>
         </div>
     );
@@ -282,27 +222,18 @@ export function PanelFooter({
     dirty: boolean;
 }) {
     return (
-        <div className="flex shrink-0 items-center justify-between border-t border-[#EEEEEE] px-4 py-3">
-            <button
+        <div className="sticky bottom-0 z-10 flex shrink-0 items-center justify-between border-t bg-background px-4 py-3">
+            <Button
                 type="button"
+                variant="outline"
                 disabled={!dirty}
-                className={cn(
-                    'h-8 px-4 text-sm',
-                    dirty
-                        ? 'bg-white text-[#8F9496] hover:text-[#3F3932]'
-                        : 'bg-[#F0F0F0] text-[#B1B3B5]',
-                )}
                 onClick={onCancel}
             >
                 Отменить
-            </button>
-            <button
-                type="submit"
-                disabled={!dirty || saving}
-                className="h-8 bg-[#3DAFCC] px-4 text-sm text-white hover:bg-[#2D9CB8] disabled:bg-[#9ED7E5] disabled:hover:bg-[#9ED7E5]"
-            >
+            </Button>
+            <Button type="submit" disabled={!dirty || saving}>
                 Сохранить
-            </button>
+            </Button>
         </div>
     );
 }
@@ -448,7 +379,7 @@ function ToolbarMenu({
                 aria-label={label}
                 aria-haspopup="listbox"
                 aria-expanded={open}
-                className="inline-flex h-8 items-center gap-2 rounded-md bg-[#DCD3C7] px-3 text-sm text-[#746A5D] hover:text-[#3F3932]"
+                className="inline-flex h-8 items-center gap-2 rounded-md border border-input bg-background px-3 text-sm shadow-xs hover:bg-accent hover:text-accent-foreground"
                 onClick={() => setOpen((state) => !state)}
             >
                 {icon}
@@ -462,14 +393,14 @@ function ToolbarMenu({
                 <ul
                     role="listbox"
                     aria-label={label}
-                    className="absolute top-full left-0 z-30 mt-1 min-w-full rounded bg-[#746A5D] py-1 text-sm whitespace-nowrap text-white shadow-lg"
+                    className="absolute top-full left-0 z-30 mt-1 min-w-full rounded-md border bg-popover py-1 text-sm whitespace-nowrap text-popover-foreground shadow-md"
                 >
                     {items.map((item) => (
                         <li
                             key={item.value}
                             role="option"
                             aria-selected={item.value === value}
-                            className="cursor-pointer px-3 py-1.5 hover:bg-white/10"
+                            className="cursor-pointer px-3 py-1.5 hover:bg-accent hover:text-accent-foreground"
                             onClick={() => {
                                 onChange(item.value);
                                 setOpen(false);
@@ -728,8 +659,9 @@ export function PositionGrid({
                     aria-label={position}
                     aria-pressed={value === position}
                     className={cn(
-                        'size-7 border border-[#CABCAA] bg-[#F0F0F0]',
-                        value === position && 'border-[#3DAFCC] bg-[#3DAFCC]',
+                        'size-8 rounded-md border border-input bg-muted shadow-xs transition-[color,box-shadow] outline-none hover:bg-accent focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                        value === position &&
+                            'border-primary bg-primary hover:bg-primary/90',
                     )}
                     onClick={() => onChange(position)}
                 />

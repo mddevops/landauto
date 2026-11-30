@@ -648,7 +648,7 @@ function OffsetSlider({
                 <span
                     aria-hidden="true"
                     className={cn(
-                        'absolute bg-[#CABCAA]',
+                        'absolute rounded-full bg-border',
                         vertical
                             ? 'top-0 bottom-0 left-1/2 w-[3px] -translate-x-1/2'
                             : 'top-1/2 right-0 left-0 h-[3px] -translate-y-1/2',
@@ -657,7 +657,7 @@ function OffsetSlider({
                 <span
                     aria-hidden="true"
                     className={cn(
-                        'absolute size-3 rounded-full bg-[#6A6155]',
+                        'absolute size-3 rounded-full bg-primary',
                         vertical
                             ? 'left-1/2 -translate-x-1/2 -translate-y-1/2'
                             : 'top-1/2 -translate-x-1/2 -translate-y-1/2',
@@ -671,7 +671,7 @@ function OffsetSlider({
             </div>
             <div
                 className={cn(
-                    'flex h-8 w-[72px] shrink-0 items-center border border-[#CABCAA] bg-white px-1.5 text-sm text-[#1F282C]',
+                    'flex h-9 w-[72px] shrink-0 items-center rounded-md border border-input bg-transparent px-2 text-sm text-foreground shadow-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50',
                     boxAlign === 'start' ? 'self-start' : 'self-end',
                 )}
             >
@@ -691,7 +691,7 @@ function OffsetSlider({
                         )
                     }
                 />
-                <span className="ml-auto text-[#8F9496]">px</span>
+                <span className="ml-auto text-muted-foreground">px</span>
             </div>
         </div>
     );
@@ -713,9 +713,9 @@ function ElementCard({
 }) {
     const text = (
         <div className={side ? 'w-[120px] pt-0.5 text-right' : ''}>
-            <p className="text-[13px] leading-4 text-black">{label}</p>
+            <p className="text-[13px] leading-4 text-foreground">{label}</p>
             {caption && (
-                <p className="mt-1 text-[11px] leading-[14px] text-[#ADA7A0]">
+                <p className="mt-1 text-[11px] leading-[14px] text-muted-foreground">
                     {caption}
                 </p>
             )}
@@ -728,8 +728,8 @@ function ElementCard({
             aria-label={label}
             onClick={onClick}
             className={cn(
-                'flex h-[76px] w-[76px] shrink-0 items-center justify-center overflow-hidden bg-white',
-                active && 'ring-[3px] ring-[#D2CCC3] ring-inset',
+                'flex h-[76px] w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-md border bg-background transition-[color,box-shadow]',
+                active && 'border-ring ring-[3px] ring-ring/50',
             )}
         >
             {children}
@@ -958,7 +958,7 @@ function GeneralPanel({
                 />
             </CtSection>
             <CtSection title="Шрифты" help>
-                <p className="flex h-8 items-center bg-[#F0F0F0] px-2 text-sm">
+                <p className="flex h-8 items-center bg-muted px-2 text-sm">
                     Arial
                 </p>
                 <div>
@@ -998,7 +998,7 @@ function ButtonPanel({
         value,
         label,
         icon: (
-            <span className="inline-flex w-5 justify-center text-[#3DAFCC]">
+            <span className="inline-flex w-5 justify-center text-primary">
                 <LauncherIconGlyph icon={value} size={14} />
             </span>
         ),
@@ -1190,7 +1190,7 @@ function DialogPanel({
         value,
         label,
         icon: (
-            <span className="inline-flex w-5 justify-center text-[#3DAFCC]">
+            <span className="inline-flex w-5 justify-center text-primary">
                 <LauncherIconGlyph icon={value} size={14} />
             </span>
         ),
@@ -1306,9 +1306,9 @@ function DialogPanel({
                     line: [10, 48],
                 })}
             </CtSection>
-            <section className="grid gap-4 border-t border-[#EEEEEE] py-5">
+            <section className="grid gap-4 border-t py-5">
                 <div className="flex items-center justify-between">
-                    <h3 className="text-base font-semibold text-[#1F282C]">
+                    <h3 className="text-base font-semibold text-foreground">
                         Кнопка
                     </h3>
                     <CtSwitch

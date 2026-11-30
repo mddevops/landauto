@@ -184,6 +184,8 @@ type BaseAppearance = {
     backdrop_corner: Corner;
     backdrop_x: number;
     backdrop_y: number;
+    /** Размытие заднего плана, px (0–50). */
+    backdrop_blur: number;
     call_time_variant: 'bullets' | 'row';
     call_time_size: number;
     call_time_line: number;
@@ -303,6 +305,7 @@ export const defaultAppearance = (): PopupAppearance => ({
     backdrop_corner: 'bottom-right',
     backdrop_x: -85,
     backdrop_y: -30,
+    backdrop_blur: 4,
     call_time_variant: 'bullets',
     call_time_size: 12,
     call_time_line: 14,
@@ -497,12 +500,28 @@ export type PopupCanvas = {
 const allOn = <T extends string>(keys: readonly T[]): Record<T, boolean> =>
     Object.fromEntries(keys.map((key) => [key, true])) as Record<T, boolean>;
 
+/** Блоки формы, выключенные у нового попапа. */
+const OFF_BY_DEFAULT = {
+    media: false,
+    backdrop: false,
+    copyright: false,
+} as const;
+
+/**
+ * Копирайт «Сделано в Landflow» определяет тариф, а не настройка попапа:
+ * без права `remove_branding` он всегда на форме, с правом — его нет.
+ */
+export const withBranding = (
+    blocks: Record<CanvasBlock, boolean>,
+    branding: boolean,
+): Record<CanvasBlock, boolean> => ({ ...blocks, copyright: branding });
+
 export const defaultCanvas = (): PopupCanvas => ({
     desktop_scenario: 'auto',
     mobile_scenario: 'off',
     preset: '',
-    desktop_blocks: { ...allOn(CANVAS_BLOCKS), media: false },
-    mobile_blocks: { ...allOn(CANVAS_BLOCKS), media: false },
+    desktop_blocks: { ...allOn(CANVAS_BLOCKS), ...OFF_BY_DEFAULT },
+    mobile_blocks: { ...allOn(CANVAS_BLOCKS), ...OFF_BY_DEFAULT },
     confirmation_kind: 'notice',
     confirm: {
         notice: defaultConfirmDesign('notice'),
@@ -544,7 +563,7 @@ export const screenshotCanvas = (): PopupCanvas => {
             department: false,
             ad_label: false,
             promo_timer: false,
-            media: false,
+            ...OFF_BY_DEFAULT,
         },
         mobile_blocks: {
             ...allOn(CANVAS_BLOCKS),
@@ -555,10 +574,9 @@ export const screenshotCanvas = (): PopupCanvas => {
             comment: false,
             department: false,
             image: false,
-            backdrop: false,
             ad_label: false,
             promo_timer: false,
-            media: false,
+            ...OFF_BY_DEFAULT,
         },
     };
 };

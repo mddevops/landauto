@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Popups;
 
+use App\Enums\Entitlement;
 use App\Enums\PopupAnimation;
 use App\Enums\PopupSize;
 use App\Http\Controllers\Controller;
@@ -18,6 +19,7 @@ use App\Popups\PopupLaunch;
 use App\Popups\PopupRuntime;
 use App\Support\DesignerScope;
 use App\Support\SiteDesignTokens;
+use App\Support\WorkspaceEntitlements;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -31,7 +33,7 @@ class SitePopupController extends Controller
 {
     public function __construct(private DesignerScope $scope) {}
 
-    public function index(Site $site, PopupRuntime $runtime, PopupBindings $bindings): Response
+    public function index(Site $site, PopupRuntime $runtime, PopupBindings $bindings, WorkspaceEntitlements $entitlements): Response
     {
         $this->scope->site($site);
         Gate::authorize('view', $site);
@@ -77,6 +79,8 @@ class SitePopupController extends Controller
                 'sizes' => array_map(fn (PopupSize $case): array => ['value' => $case->value, 'label' => $case->label()], PopupSize::cases()),
                 'animations' => array_map(fn (PopupAnimation $case): array => ['value' => $case->value, 'label' => $case->label()], PopupAnimation::cases()),
             ],
+            // Popup copyright is a plan matter: required unless the plan removes Landflow branding.
+            'branding' => ! $entitlements->allows($site->workspace, Entitlement::RemoveBranding),
             'can' => ['editPopups' => Gate::allows('editPopups', $site)],
         ]);
     }
