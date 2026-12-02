@@ -2495,6 +2495,34 @@ Owner correction 2026-11-21.
 
 ---
 
+## D-135 — Public Vehicle Listing Filters MVP
+
+**Status:** OPEN (proposed 2026-12-02; approve in X-048)
+
+### Context
+
+Dealer-site audit: multi-page Catalog / Used / Specials listings only narrow by URL hierarchy (mark → model). Public faceted filters are required before calling Sites “dealer complete”, without waiting for Phase 11 feed/VIN or billing.
+
+### Proposed decision
+
+- Filters are query-string driven on listing pages only (index / mark / model as the section already defines); card pages stay unfiltered.
+- MVP fields:
+  - Catalog: price range, year range.
+  - Used / Specials: price range, year, availability, body name, transmission, drive; mileage range on Used only.
+- Mark / model stay in the URL; not duplicated as free-text filters in MVP.
+- Draft preview and published snapshot both honour the same filter contract; published Sites filter snapshot data only.
+- Out of MVP: map search, saved searches, CRM exposition/channel, arbitrary sort modes.
+
+### Blocks
+
+`X-049` until this entry is APPROVED (or revised) by X-048.
+
+### Resolved By
+
+Pending X-048.
+
+---
+
 # SUPERSEDED DECISIONS
 
 - D-018 — Automotive Hierarchy → superseded by D-101 (Catalog V2).

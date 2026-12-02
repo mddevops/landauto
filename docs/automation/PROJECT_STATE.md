@@ -1797,7 +1797,9 @@ Agents must preserve:
 
 `X-013`, `X-017` and **D-094** DONE for launch-without-billing: security baseline; Free storage 500 МБ (unlimited when entitlement absent); Submissions kept 12 months then purged; account deletion grace 30 days; Super Admin «Настройки платформы». Native runtime X-023 … X-029 remain DONE.
 
-`X-030` DONE (D-127): Sites are published at `{LANDFLOW_PUBLIC_DOMAIN}/{public_number}/…` — an immutable, platform-assigned 12-digit number (`sites.public_number`, backfilled); wildcard subdomains and customer subdomain editing removed (`sites.subdomain` kept unused); stored artifacts use a base-path token filled per request, so custom domains (D-111) still serve the same version at their root; production requires a public host separate from `APP_URL`; the custom-host route pattern is `route:cache`-safe. Closed staging runs on `dealershtab.ru` (application) and `my.dealershtab.ru` (published Sites). **Next:** production deploy when server access is provided (`Production deployment: NOT_CONFIGURED`).
+`X-030` DONE (D-127): Sites are published at `{LANDFLOW_PUBLIC_DOMAIN}/{public_number}/…` — an immutable, platform-assigned 12-digit number (`sites.public_number`, backfilled); wildcard subdomains and customer subdomain editing removed (`sites.subdomain` kept unused); stored artifacts use a base-path token filled per request, so custom domains (D-111) still serve the same version at their root; production requires a public host separate from `APP_URL`; the custom-host route pattern is `route:cache`-safe. Closed staging runs on `dealershtab.ru` (application) and `my.dealershtab.ru` (published Sites). Formal `Production deployment: NOT_CONFIGURED`.
+
+**Next (dealer-site track, no billing):** `X-048` — Public Vehicle Listing Filters Shape → `X-049` → `X-050`; parallel `X-003` (D-076, Beget S3 candidate) → `X-051`; then `X-052` → gate `X-053`. Phase 11 feed/VIN stays parked.
 
 ---
 

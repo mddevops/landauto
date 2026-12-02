@@ -82,9 +82,11 @@ Phase 10 — Marketplace: PUBLIC EXPANSION DEFERRED after P10-001 (D-125). P10-0
 
 Native First-Party Block Runtime replan (ADR-009; D-123, D-124, D-125; D-126 approved 2026-10-09): `X-023` DONE (documentation), `X-024` DONE (Native HTML / CSS / actions), `X-025` DONE (Native approval and approved JavaScript), `X-026` DONE (Plan ↔ catalog access matrix), `X-027` DONE (SiteType locked editing enforcement), `X-028` DONE (legacy sandboxed migration), `X-029` DONE (runtime hardening and E2E review).
 
-Native runtime tasks `X-023` through `X-029` are DONE. `X-013`, `X-017` and D-094 DONE for launch-without-billing. Remaining before production: server deploy / DNS / secrets (`Production deployment: NOT_CONFIGURED`).
+Native runtime tasks `X-023` through `X-029` are DONE. `X-013`, `X-017` and D-094 DONE for launch-without-billing. Staging runs on `dealershtab.ru` / `my.dealershtab.ru`; formal production process remains `Production deployment: NOT_CONFIGURED`.
 
-Stock («Склад»): ADR-012 / `X-037` DONE; `X-043`…`X-046` DONE; `X-038` DONE (Used/Specials from Ready Stock). Still open later: Stock feed/VIN (ADR-012), `X-003` (D-076), Phase 11 start.
+Stock («Склад»): ADR-012 / `X-037` DONE; `X-043`…`X-046` DONE; `X-038` DONE (Used/Specials from Ready Stock); 2026-12-02 add-flow rebuild DONE (create-new / create-used, options dictionary, warehouse fields). Still later: Stock feed/VIN (Phase 11), not in the dealer-site track below.
+
+**Current ordered track — Dealer Site Production Readiness (no billing):** `X-048` → `X-049` → `X-050`; in parallel `X-003` (D-076) → `X-051`; then `X-052` → gate `X-053`. Phase 11 stays parked until this track finishes or the owner explicitly starts it.
 
 ---
 
@@ -3911,8 +3913,8 @@ Decision must cover:
 ## X-003 — ADR: Object Storage Provider
 
 **Status:** NOT_STARTED  
-**Trigger:** before production-scale media deployment  
-**Needs:** owner provider choice (D-076 ADR_REQUIRED); until then media stay on the server's local disk
+**Trigger:** before production-scale media deployment / before `X-051`  
+**Needs:** owner accepts ADR for D-076; candidate already provisioned: Beget S3-compatible (`s3.ru1.storage.beget.cloud`, bucket `e28869c7fe7a-dealershtab`, path-style). Until ADR is Accepted, media stay on the server's local disk even if AWS_* keys exist in `.env`.
 
 ---
 
@@ -4683,6 +4685,196 @@ Acceptance: Super Admin finds a user, changes plan and roles; Catalog Manager is
 
 ---
 
+# DEALER SITE PRODUCTION READINESS (NO BILLING)
+
+Owner request 2026-12-02 after full product audit: close the gaps that block “полный дилерский сайт” without payment, marketplace or Phase 11 feed/VIN. Billing (`P7-009`), Marketplace public expansion and Phase 11 stay out of this track.
+
+Ordered ready sequence: **X-048 → X-049 → X-050**; parallel **X-003 → X-051**; then **X-052 → X-053**.
+
+---
+
+## X-048 — Public Vehicle Listing Filters Shape
+
+**Status:** NOT_STARTED  
+**Dependencies:** X-038  
+**Decision:** record a short DECISIONS entry (suggested D-135); no new ADR unless the design forces one  
+**Trigger:** first task of the dealer-site track
+
+### Objective
+
+Lock the product and technical contract for public filters on multi-page vehicle listings (Catalog, Used, Specials) so X-049 can implement without inventing fields.
+
+### Scope
+
+- Filters apply on **published** and **draft preview** listing pages (section index / mark / model as each section type already defines). Item (card) pages stay unfiltered.
+- Filters are **query-string driven**, shareable, bookmarkable; empty query = current unfiltered behaviour.
+- **MVP fields (approved for this track):**
+  - Catalog: price range (from SiteOffer / card price), year range.
+  - Used / Specials (Stock): price range, year, availability (`in_stock` / `in_transit` / `on_order`), body name, transmission, drive, mileage range (Used only).
+- Mark / model continue to come from the URL hierarchy; do not duplicate them as free-text filters in MVP.
+- UI language Russian; identifiers English.
+- Out of scope: map search, saved searches, sorting beyond one default “newest / default order”, CRM “экспозиция/канал”, billing.
+
+### Acceptance criteria
+
+- Written decision in `DECISIONS.md` with the field list above (or an explicit owner revision).
+- Document which published snapshot / runtime props carry filterable facts (no new secrets, no numeric internal ids in public URLs).
+- X-049 can start without further product questions.
+
+### Required checks
+
+Docs-only; no code required. Owner confirmation if the field list changes.
+
+---
+
+## X-049 — Public Vehicle Listing Filters Runtime
+
+**Status:** NOT_STARTED  
+**Dependencies:** X-048  
+**Decision:** X-048 / D-135
+
+### Objective
+
+Ship the public filter UI and server/runtime filtering for Catalog, Used and Specials listings.
+
+### Scope
+
+- Filter panel on listing templates (official `vehicle-section` / catalog listing surfaces) with shadcn controls; Russian labels and helper empty states.
+- Apply filters in draft preview and in the published snapshot runtime (filter against snapshot data only on public Sites).
+- Preserve existing mark/model URL routing; combine URL context with query filters.
+- Hide withdrawn Stock vehicles (already required) remains true under filters.
+- Focused Feature tests + Playwright covering Catalog and one Stock section.
+
+### Acceptance criteria
+
+- Visitor can narrow a Used listing by price + year + availability and see a correct subset; clearing filters restores the full list for that URL level.
+- Catalog listing respects price/year filters.
+- Invalid query values are ignored or 422’d safely (no 500).
+- `composer analyse` / targeted Feature tests / `npm run check`; Playwright for the happy path.
+
+### Required checks
+
+Targeted PHPUnit, `npm run check`, focused Playwright; full `composer quality` only if the change touches publishing contracts broadly.
+
+---
+
+## X-050 — Vehicle Showcase Polish
+
+**Status:** NOT_STARTED  
+**Dependencies:** X-038  
+**Decision:** none new
+
+### Objective
+
+Close small public-card gaps that make dealer Sites look unfinished next to the new Stock cabinet.
+
+### Scope
+
+- Ensure a shipped official Block (or binding) renders vehicle / Stock **description** on card templates where data exists (known follow-up from Phase 8 notes).
+- Stock public cards: show availability label; do not expose internal warehouse fields (`internal_note`, key, parking, withdrawal notes, dealership free-text unless product later says otherwise).
+- Align outdated popup studio docs (`docs/product/WIDGET_EDITOR.md`) with the existing published canvas runtime (`resources/js/popups/published-popup.tsx`) — docs fix only unless a real runtime bug is found.
+- No new Stock CRM fields; no filters (those are X-049).
+
+### Acceptance criteria
+
+- Card with a non-empty description shows it after publish.
+- Internal Stock warehouse fields never appear in published artifacts/props.
+- WIDGET_EDITOR limitation note matches reality.
+- Focused tests for description binding / publish props.
+
+### Required checks
+
+Targeted Feature tests; `npm run check` if UI/blocks change.
+
+---
+
+## X-051 — Object Storage Switchover
+
+**Status:** NOT_STARTED  
+**Dependencies:** X-003  
+**Decision:** D-076 / Accepted ADR from X-003
+
+### Objective
+
+Move Site / Workspace / Stock / popup media uploads from local disk to the accepted object-storage provider without breaking published versions.
+
+### Scope
+
+- Configure Laravel filesystem disk per Accepted ADR (Beget S3-compatible is the expected provider).
+- New uploads go to object storage; existing local files keep working (read fallback or one-time migrate script — choose in ADR, do not invent both).
+- Quotas (X-017) continue to count bytes correctly.
+- Secrets stay in env; never in React or git.
+- Staging verification on `dealershtab.ru` after deploy.
+
+### Acceptance criteria
+
+- Upload a Site Asset, Stock photo and popup image on staging; public/published URLs load over HTTPS.
+- Old local assets still resolve.
+- Focused Feature tests with fake/storage disk; no secrets in logs.
+
+### Required checks
+
+Targeted Feature tests; staging smoke after deploy. `BLOCKED_EXTERNAL` if provider credentials missing on the server.
+
+---
+
+## X-052 — Popup / Lead UX Cleanup for Dealer Sites
+
+**Status:** NOT_STARTED  
+**Dependencies:** X-050  
+**Decision:** none new
+
+### Objective
+
+Make popup + form lead capture “dealer ready” without Calltouch feature parity.
+
+### Scope
+
+- Verify published popup canvas + form submit + delivery on a multi-page Site (regression if X-050 docs uncovered a gap).
+- Fix only concrete bugs found; do not rebuild the widget editor.
+- Russian empty/error copy on public form submit failures where missing.
+- Out of scope: new popup block types, paid fonts, telephony.
+
+### Acceptance criteria
+
+- Published Site: open popup, submit form, Submission row + delivery attempt recorded.
+- Focused Feature and/or Playwright covering popup submit on published/preview.
+
+### Required checks
+
+Targeted Feature / Playwright; `npm run check` if UI touched.
+
+---
+
+## X-053 — Dealer Site Production Readiness Gate
+
+**Status:** NOT_STARTED  
+**Dependencies:** X-049; X-050; X-051; X-052  
+**Decision:** none
+
+### Objective
+
+Prove one Workspace can run a real multi-page dealer Site end-to-end on staging without billing.
+
+### Scope
+
+- Manual + automated checklist: create multi-page Site → enable Catalog + Used + Specials → add library vehicle and Stock new/used → place Stock on Site → filters work → forms/popups collect leads → publish → custom domain optional.
+- Run `composer quality` and `npm run test:e2e`.
+- Record residual gaps (Phase 11 feed/VIN, Redis, etc.) as deferred, not blockers for this gate.
+- Update `PROJECT_STATE.md` §68 with the gate result.
+
+### Acceptance criteria
+
+- Checklist PASS on staging.
+- Full quality + E2E PASS.
+- Written “ready / not ready” note with only true remaining blockers.
+
+### Required checks
+
+`composer quality`; `npm run test:e2e`; staging smoke.
+
+---
+
 # BACKLOG MAINTENANCE RULES
 
 ---
@@ -4793,9 +4985,10 @@ Task statuses and results live in the phase sections above; this section only po
 - Done in the re-plan: `P9-013`, `P9-004`, `P9-005`, `P9-008`, `P9-006`, `P9-009`, `P9-014`, `P9-007`, `P9-015`, `P9-016`, `P9-017`, `P9-011`, `P9-012`.
 - Phase 10 — Marketplace: PUBLIC EXPANSION DEFERRED after `P10-001` (DONE, retained) by D-125; P10-004 DONE; P10-002, P10-003, P10-005 … P10-009 DEFERRED.
 - Native runtime replan (ADR-009; D-123 … D-126): `X-023` DONE → `X-024` DONE → `X-025` DONE → `X-026` DONE → `X-027` DONE → `X-028` DONE → `X-029` DONE.
-- Cross-cutting sections / Stock / Components / Landing card / access panel: X-032…X-047 DONE (including X-038, X-041, X-043…X-046).
-- No ordered ready product task after X-047; Phase 11 (`P11-001`) needs an explicit backlog start decision (depends on deferred P10-009). ADR Object Storage `X-003` waits on owner provider choice (D-076).
-- Before the first production deployment: `X-013` and D-094. Non-blocking, before production: `X-017` (storage quota).
+- Cross-cutting sections / Stock / Components / Landing card / access panel: X-032…X-047 DONE (including X-038, X-041, X-043…X-046); Stock add-flow rebuild 2026-12-02 DONE.
+- **Current ready track — Dealer Site Production Readiness (no billing):** `X-048` (first) → `X-049` → `X-050`; parallel `X-003` (D-076 / Beget S3 candidate) → `X-051`; then `X-052` → gate `X-053`.
+- Phase 11 (`P11-001`) stays parked until this track finishes or the owner explicitly starts it (still listed as depending on deferred P10-009).
+- Launch-without-billing code blockers (`X-013`, `X-017`, D-094) DONE; staging exists; formal production process still NOT_CONFIGURED.
 
 ---
 
