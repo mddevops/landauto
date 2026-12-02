@@ -37,6 +37,9 @@ use Illuminate\Support\Facades\DB;
  *   on_warranty: bool,
  *   not_customs_cleared: bool,
  *   description: string|null,
+ *   modification: string|null,
+ *   options: list<string>|null,
+ *   extra: array<string, mixed>,
  *   uploads: list<UploadedFile>
  * }
  */
@@ -70,6 +73,9 @@ final class StockListingCreator
                 'on_warranty' => $draft['on_warranty'],
                 'not_customs_cleared' => $draft['not_customs_cleared'],
                 'description' => $draft['description'],
+                'catalog_modification_ref' => $draft['modification'],
+                'selected_options' => $draft['options'],
+                ...$draft['extra'],
             ]);
             $vehicle->condition = $draft['condition'];
             $vehicle->catalog_series_ref = $draft['series'];

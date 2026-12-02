@@ -98,6 +98,12 @@ class SiteStockListingController extends Controller
             ]);
         }
 
+        if ($vehicle->is_withdrawn) {
+            throw ValidationException::withMessages([
+                'stock_vehicle' => 'Автомобиль выбыл со склада, его нельзя добавить на сайт.',
+            ]);
+        }
+
         if ($site->stockListings()->where('stock_vehicle_id', $vehicle->id)->exists()) {
             throw ValidationException::withMessages([
                 'stock_vehicle' => 'Этот автомобиль уже есть на сайте.',

@@ -5,8 +5,11 @@ namespace App\Models;
 use App\Catalog\AutoCatalog;
 use App\Enums\StockAvailability;
 use App\Enums\StockCondition;
+use App\Enums\StockConditionGrade;
 use App\Enums\StockPtsDocumentType;
+use App\Enums\StockSteering;
 use App\Enums\StockVehicleStatus;
+use App\Enums\StockWithdrawalReason;
 use App\Exceptions\InvalidCatalogDataException;
 use App\Models\Concerns\HasImmutablePublicId;
 use App\Support\Money;
@@ -30,6 +33,7 @@ use LogicException;
  * @property int $workspace_id
  * @property StockCondition $condition
  * @property string $catalog_series_ref
+ * @property string|null $catalog_modification_ref
  * @property string|null $catalog_equipment_ref
  * @property int $year
  * @property string|null $body_name
@@ -38,7 +42,34 @@ use LogicException;
  * @property int|null $mileage_km
  * @property int|null $owners_count
  * @property string|null $vin
+ * @property string|null $registration_number
+ * @property string|null $body_number
+ * @property StockSteering $steering
+ * @property StockConditionGrade|null $condition_grade
+ * @property string|null $pts_number
+ * @property string|null $sts_number
+ * @property bool $is_certified
+ * @property bool $registered_in_ru
+ * @property bool $no_mileage_in_ru
+ * @property bool $vat_available
+ * @property int|null $trade_in_benefit_minor
+ * @property int|null $direct_benefit_minor
+ * @property int|null $rrp_minor
+ * @property string|null $source_url
+ * @property string|null $location_address
+ * @property string|null $video_url
+ * @property string|null $panorama_url
+ * @property list<string>|null $selected_options
  * @property StockAvailability $availability
+ * @property Carbon|null $received_at
+ * @property string|null $dealership_name
+ * @property string|null $key_number
+ * @property string|null $parking_place
+ * @property string|null $internal_note
+ * @property bool $is_withdrawn
+ * @property Carbon|null $withdrawn_at
+ * @property StockWithdrawalReason|null $withdrawn_reason
+ * @property string|null $withdrawn_note
  * @property int|null $price_minor
  * @property string $currency
  * @property string|null $inner_id
@@ -55,6 +86,7 @@ use LogicException;
  * @property-read Workspace|null $workspace
  */
 #[Fillable([
+    'catalog_modification_ref',
     'catalog_equipment_ref',
     'year',
     'body_name',
@@ -63,6 +95,32 @@ use LogicException;
     'mileage_km',
     'owners_count',
     'vin',
+    'registration_number',
+    'body_number',
+    'steering',
+    'condition_grade',
+    'pts_number',
+    'sts_number',
+    'is_certified',
+    'registered_in_ru',
+    'no_mileage_in_ru',
+    'vat_available',
+    'trade_in_benefit_minor',
+    'direct_benefit_minor',
+    'received_at',
+    'dealership_name',
+    'key_number',
+    'parking_place',
+    'internal_note',
+    'is_withdrawn',
+    'withdrawn_at',
+    'withdrawn_reason',
+    'withdrawn_note',
+    'source_url',
+    'location_address',
+    'video_url',
+    'panorama_url',
+    'selected_options',
     'availability',
     'price_minor',
     'currency',
@@ -92,6 +150,12 @@ class StockVehicle extends Model
         'availability' => StockAvailability::InStock->value,
         'on_warranty' => false,
         'not_customs_cleared' => false,
+        'steering' => 'left',
+        'is_certified' => false,
+        'registered_in_ru' => false,
+        'no_mileage_in_ru' => false,
+        'vat_available' => false,
+        'is_withdrawn' => false,
     ];
 
     /**
@@ -104,6 +168,20 @@ class StockVehicle extends Model
             'availability' => StockAvailability::class,
             'status' => StockVehicleStatus::class,
             'pts_document_type' => StockPtsDocumentType::class,
+            'steering' => StockSteering::class,
+            'condition_grade' => StockConditionGrade::class,
+            'selected_options' => 'array',
+            'trade_in_benefit_minor' => 'integer',
+            'direct_benefit_minor' => 'integer',
+            'rrp_minor' => 'integer',
+            'received_at' => 'datetime',
+            'is_withdrawn' => 'boolean',
+            'withdrawn_at' => 'datetime',
+            'withdrawn_reason' => StockWithdrawalReason::class,
+            'is_certified' => 'boolean',
+            'registered_in_ru' => 'boolean',
+            'no_mileage_in_ru' => 'boolean',
+            'vat_available' => 'boolean',
             'year' => 'integer',
             'mileage_km' => 'integer',
             'owners_count' => 'integer',
@@ -123,6 +201,8 @@ class StockVehicle extends Model
             if ($number === '') {
                 $vehicle->stock_number = static::allocateStockNumber((int) $vehicle->workspace_id);
             }
+
+            $vehicle->received_at ??= Carbon::now();
         });
 
         static::saving(function (StockVehicle $vehicle): void {
@@ -142,7 +222,23 @@ class StockVehicle extends Model
                 $vehicle->mileage_km = null;
                 $vehicle->owners_count = null;
                 $vehicle->vin = null;
+                $vehicle->registration_number = null;
+                $vehicle->sts_number = null;
+                $vehicle->condition_grade = null;
+                $vehicle->registered_in_ru = false;
+                $vehicle->no_mileage_in_ru = false;
             }
+
+            if (! $vehicle->is_withdrawn) {
+                $vehicle->withdrawn_at = null;
+                $vehicle->withdrawn_reason = null;
+                $vehicle->withdrawn_note = null;
+            }
+
+            // Recommended retail price = price + trade-in benefit + direct benefit (never typed by hand).
+            $vehicle->rrp_minor = $vehicle->price_minor === null
+                ? null
+                : $vehicle->price_minor + ($vehicle->trade_in_benefit_minor ?? 0) + ($vehicle->direct_benefit_minor ?? 0);
 
             if ($vehicle->condition === StockCondition::Used && $vehicle->status === StockVehicleStatus::Ready) {
                 if ($vehicle->mileage_km === null) {
@@ -236,11 +332,19 @@ class StockVehicle extends Model
     }
 
     /**
+     * A vehicle may reach a Site only when it is Ready and still in the warehouse.
+     */
+    public function isPublishable(): bool
+    {
+        return $this->status === StockVehicleStatus::Ready && ! $this->is_withdrawn;
+    }
+
+    /**
      * @param  Builder<static>  $query
      */
     public function scopeReady(Builder $query): void
     {
-        $query->where('status', StockVehicleStatus::Ready);
+        $query->where('status', StockVehicleStatus::Ready)->where('is_withdrawn', false);
     }
 
     /**

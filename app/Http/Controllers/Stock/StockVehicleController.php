@@ -2,16 +2,20 @@
 
 namespace App\Http\Controllers\Stock;
 
-use App\Catalog\CatalogPresenter;
 use App\Enums\StockAvailability;
 use App\Enums\StockCondition;
+use App\Enums\StockConditionGrade;
+use App\Enums\StockPtsDocumentType;
+use App\Enums\StockSteering;
 use App\Enums\StockVehicleStatus;
+use App\Enums\StockWithdrawalReason;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Stock\StoreStockVehicleRequest;
 use App\Http\Requests\Stock\UpdateStockVehicleRequest;
 use App\Models\StockVehicle;
 use App\Stock\StockAccess;
 use App\Stock\StockListingCreator;
+use App\Stock\StockOptionDictionary;
 use App\Stock\StockPresenter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -90,11 +94,14 @@ class StockVehicleController extends Controller
         ]);
     }
 
-    public function create(Request $request, CatalogPresenter $catalog): Response
+    public function createNew(Request $request): Response
     {
-        $this->stock->authorize($request->user());
+        return $this->createForm($request, StockCondition::New);
+    }
 
-        return Inertia::render('workspaces/stock/create', $catalog->wizard($request));
+    public function createUsed(Request $request): Response
+    {
+        return $this->createForm($request, StockCondition::Used);
     }
 
     public function store(StoreStockVehicleRequest $request, StockListingCreator $creator): RedirectResponse
@@ -128,6 +135,10 @@ class StockVehicleController extends Controller
                 'value' => $value->value,
                 'label' => $value->label(),
             ], StockAvailability::cases()),
+            'withdrawal_reasons' => array_map(fn (StockWithdrawalReason $value): array => [
+                'value' => $value->value,
+                'label' => $value->label(),
+            ], StockWithdrawalReason::cases()),
         ]);
     }
 
@@ -169,5 +180,46 @@ class StockVehicleController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Автомобиль восстановлен из архива.']);
 
         return to_route('workspace.stock.show', $vehicle);
+    }
+
+    private function createForm(Request $request, StockCondition $condition): Response
+    {
+        $workspace = $this->stock->authorize($request->user());
+
+        return Inertia::render('workspaces/stock/create', [
+            'condition' => $condition->value,
+            'option_groups' => StockOptionDictionary::groups(),
+            // Dealership labels already used in this Workspace, offered as suggestions.
+            'dealerships' => $workspace->stockVehicles()
+                ->whereNotNull('dealership_name')
+                ->distinct()
+                ->orderBy('dealership_name')
+                ->limit(50)
+                ->pluck('dealership_name')
+                ->values()
+                ->all(),
+            'options' => [
+                'availabilities' => array_map(fn (StockAvailability $value): array => [
+                    'value' => $value->value,
+                    'label' => $value->label(),
+                ], StockAvailability::cases()),
+                'steerings' => array_map(fn (StockSteering $value): array => [
+                    'value' => $value->value,
+                    'label' => $value->label(),
+                ], StockSteering::cases()),
+                'condition_grades' => array_map(fn (StockConditionGrade $value): array => [
+                    'value' => $value->value,
+                    'label' => $value->label(),
+                ], StockConditionGrade::cases()),
+                'pts_types' => array_map(fn (StockPtsDocumentType $value): array => [
+                    'value' => $value->value,
+                    'label' => $value->label(),
+                ], StockPtsDocumentType::cases()),
+                'withdrawal_reasons' => array_map(fn (StockWithdrawalReason $value): array => [
+                    'value' => $value->value,
+                    'label' => $value->label(),
+                ], StockWithdrawalReason::cases()),
+            ],
+        ]);
     }
 }

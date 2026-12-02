@@ -125,7 +125,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::prefix('workspace/stock')->name('workspace.stock.')->group(function () {
             Route::get('/', [StockVehicleController::class, 'index'])->name('index');
-            Route::get('create', [StockVehicleController::class, 'create'])->name('create');
+            Route::get('create-new', [StockVehicleController::class, 'createNew'])->name('create_new');
+            Route::get('create-used', [StockVehicleController::class, 'createUsed'])->name('create_used');
             Route::post('/', [StockVehicleController::class, 'store'])->middleware('throttle:30,1')->name('store');
 
             Route::prefix('catalog')->name('catalog.')->middleware('throttle:120,1')->group(function () {
@@ -135,6 +136,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
                 Route::get('bodies', [StockCatalogSelectionController::class, 'bodies'])->name('bodies');
                 Route::get('series', [StockCatalogSelectionController::class, 'series'])->name('series');
                 Route::get('equipment', [StockCatalogSelectionController::class, 'equipment'])->name('equipment');
+                Route::get('options', [StockCatalogSelectionController::class, 'options'])->name('options');
                 Route::get('colors', [StockCatalogSelectionController::class, 'colors'])->name('colors');
             });
 

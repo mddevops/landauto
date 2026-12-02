@@ -9,6 +9,7 @@ use App\Enums\StockVehicleStatus;
 use App\Models\StockVehicle;
 use App\Stock\StockAccess;
 use App\Stock\StockColors;
+use App\Stock\StockListingFields;
 use App\Support\Money;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -58,6 +59,7 @@ class UpdateStockVehicleRequest extends FormRequest
             'on_warranty' => ['nullable', 'boolean'],
             'not_customs_cleared' => ['nullable', 'boolean'],
             'description' => ['nullable', 'string', 'max:5000'],
+            ...StockListingFields::rules(),
         ];
     }
 
@@ -74,6 +76,7 @@ class UpdateStockVehicleRequest extends FormRequest
             'price' => 'Цена',
             'inner_id' => 'Складской номер',
             'status' => 'Статус',
+            ...StockListingFields::attributes(),
         ];
     }
 
@@ -115,6 +118,8 @@ class UpdateStockVehicleRequest extends FormRequest
             if ($colorId !== '' && StockColors::find($colorId) === null) {
                 $validator->errors()->add('color_name', 'Выберите цвет из списка.');
             }
+
+            StockListingFields::validateWarehouse($validator, $this);
 
             $price = $this->money($this->input('price'));
 
@@ -169,6 +174,7 @@ class UpdateStockVehicleRequest extends FormRequest
             'on_warranty' => $this->boolean('on_warranty'),
             'not_customs_cleared' => $this->boolean('not_customs_cleared'),
             'description' => $this->nullableString('description'),
+            ...StockListingFields::values($this),
         ];
     }
 

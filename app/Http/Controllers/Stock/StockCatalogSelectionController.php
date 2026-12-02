@@ -99,6 +99,24 @@ class StockCatalogSelectionController extends Controller
             : response()->json($payload);
     }
 
+    public function options(Request $request): JsonResponse
+    {
+        $this->access->authorize($request->user());
+
+        $series = trim($request->string('series')->toString());
+        $equipment = trim($request->string('equipment')->toString());
+
+        if ($series === '' || $equipment === '') {
+            return response()->json(['message' => 'Укажите кузов и комплектацию.'], 422);
+        }
+
+        $payload = $this->selection->options($series, $equipment);
+
+        return $payload === null
+            ? response()->json(['message' => 'Комплектация не найдена.'], 404)
+            : response()->json($payload);
+    }
+
     public function colors(Request $request): JsonResponse
     {
         $this->access->authorize($request->user());

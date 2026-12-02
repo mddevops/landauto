@@ -1,21 +1,39 @@
 import { Head } from '@inertiajs/react';
-import { StockWizard } from '@/components/stock/stock-wizard';
+import { StockForm } from '@/components/stock/stock-form';
+import type { StockFormOptions } from '@/components/stock/stock-form';
+import type { OptionGroup } from '@/components/stock/stock-options-sheet';
 import { dashboard } from '@/routes';
 import { index, store } from '@/routes/workspace/stock';
-import type { WizardProps } from '@/types/catalog';
 
-export default function CreateStockVehicle(wizard: WizardProps) {
+type Props = {
+    condition: 'new' | 'used';
+    options: StockFormOptions;
+    option_groups: OptionGroup[];
+    dealerships: string[];
+};
+
+export default function CreateStockVehicle({
+    condition,
+    options,
+    option_groups,
+    dealerships,
+}: Props) {
     return (
         <>
-            <Head title="Добавить на склад" />
+            <Head
+                title={
+                    condition === 'new'
+                        ? 'Добавить новый авто'
+                        : 'Добавить авто с пробегом'
+                }
+            />
             <main className="flex min-w-0 flex-1 flex-col">
-                <header className="border-b px-4 py-4 sm:px-6">
-                    <h1 className="text-xl font-semibold tracking-tight">
-                        Добавить автомобиль
-                    </h1>
-                </header>
-                <StockWizard
-                    wizard={wizard}
+                <StockForm
+                    key={condition}
+                    condition={condition}
+                    options={options}
+                    optionGroups={option_groups}
+                    dealerships={dealerships}
                     action={store()}
                     cancelHref={index.url()}
                 />

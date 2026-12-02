@@ -187,6 +187,27 @@ final class StockCatalogSelection
     }
 
     /**
+     * Option sections of one Equipment of the Series (the «Опции» panel).
+     *
+     * @return array{series: string, equipment: string, items: list<array{group: string, items: list<array{name: string, availability: string}>}>}|null
+     */
+    public function options(string $seriesRef, string $equipmentKey): ?array
+    {
+        $series = $this->catalog->series($seriesRef);
+        $equipment = $series === null ? null : $this->catalog->equipment($series, $equipmentKey);
+
+        if ($equipment === null) {
+            return null;
+        }
+
+        return [
+            'series' => $seriesRef,
+            'equipment' => $equipmentKey,
+            'items' => $this->presenter->options($series, $equipmentKey),
+        ];
+    }
+
+    /**
      * @return list<array{id: string, name: string, hex: string, gradient: string|null}>
      */
     public function colors(): array

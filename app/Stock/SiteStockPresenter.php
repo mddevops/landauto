@@ -2,7 +2,6 @@
 
 namespace App\Stock;
 
-use App\Enums\StockVehicleStatus;
 use App\Models\SiteStockListing;
 use App\Models\VehiclePhoto;
 use App\Support\Money;
@@ -33,7 +32,7 @@ final class SiteStockPresenter
             'year' => $vehicle->year,
             'condition_label' => $source['condition_label'],
             'status_label' => $source['status_label'],
-            'visible' => $vehicle->status === StockVehicleStatus::Ready,
+            'visible' => $vehicle->isPublishable(),
             'stock_number' => $source['stock_number'],
             'inner_id' => $source['inner_id'],
             'price' => $priceMinor === null ? null : Money::format($priceMinor, $currency),

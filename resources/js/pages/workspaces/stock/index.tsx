@@ -13,7 +13,12 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { dashboard } from '@/routes';
-import { create, index as stockIndex, show } from '@/routes/workspace/stock';
+import {
+    create_new,
+    create_used,
+    index as stockIndex,
+    show,
+} from '@/routes/workspace/stock';
 
 type Option = { value: string; label: string };
 
@@ -35,6 +40,7 @@ type StockCard = {
     mileage_km: number | null;
     availability: string;
     availability_label: string;
+    is_withdrawn: boolean;
     price: string | null;
     photos_count: number;
 };
@@ -55,6 +61,25 @@ type Props = {
 };
 
 const ALL = '__all__';
+
+function AddButtons({ className }: { className?: string }) {
+    return (
+        <div className={`flex flex-wrap gap-2 ${className ?? ''}`}>
+            <Button asChild>
+                <Link href={create_new()}>
+                    <Plus className="size-4" />
+                    Добавить новый авто
+                </Link>
+            </Button>
+            <Button asChild variant="outline">
+                <Link href={create_used()}>
+                    <Plus className="size-4" />
+                    Добавить авто с пробегом
+                </Link>
+            </Button>
+        </div>
+    );
+}
 
 export default function StockIndex({
     vehicles,
@@ -99,12 +124,7 @@ export default function StockIndex({
                             попадает из меню сайта «Со склада».
                         </p>
                     </div>
-                    <Button asChild>
-                        <Link href={create()}>
-                            <Plus className="size-4" />
-                            Добавить автомобиль
-                        </Link>
-                    </Button>
+                    <AddButtons />
                 </header>
 
                 <div className="flex flex-col gap-4 px-4 py-6 sm:px-6">
@@ -213,9 +233,7 @@ export default function StockIndex({
                                     склад.
                                 </p>
                             </div>
-                            <Button asChild className="mt-2">
-                                <Link href={create()}>Добавить автомобиль</Link>
-                            </Button>
+                            <AddButtons className="mt-2 justify-center" />
                         </div>
                     ) : (
                         <ul className="divide-y rounded-lg border">
@@ -239,6 +257,11 @@ export default function StockIndex({
                                                 <Badge variant="outline">
                                                     {vehicle.status_label}
                                                 </Badge>
+                                                {vehicle.is_withdrawn && (
+                                                    <Badge variant="secondary">
+                                                        Выбыл
+                                                    </Badge>
+                                                )}
                                                 <span>
                                                     {vehicle.availability_label}
                                                 </span>

@@ -9,12 +9,14 @@ use App\Models\Catalog\AutoGeneration;
 use App\Models\Catalog\AutoMark;
 use App\Models\Catalog\AutoModel;
 use App\Models\Catalog\AutoModification;
+use App\Models\Catalog\AutoOption;
 use App\Models\Catalog\AutoSeries;
 use App\Models\Plan;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\WorkspaceContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\Concerns\RefreshCatalogDatabase;
 use Tests\TestCase;
 
@@ -166,6 +168,34 @@ class StockCatalogSelectionTest extends TestCase
             ->getJson(route('workspace.stock.catalog.colors'))
             ->assertOk()
             ->assertJsonPath('items.0.id', '040001');
+    }
+
+    public function test_options_endpoint_returns_grouped_options_of_equipment(): void
+    {
+        $group = AutoOption::query()->create(['name' => 'Безопасность', 'parent_id' => null, 'sort' => 0]);
+        $option = AutoOption::query()->create(['name' => 'ABS', 'parent_id' => $group->id, 'sort' => 1]);
+        DB::connection('catalog')->table('auto_option_values')->insert([
+            'equipment_id' => $this->equipment->id,
+            'option_id' => $option->id,
+            'is_base' => true,
+        ]);
+
+        $query = ['series' => (string) $this->series->ref(), 'equipment' => $this->equipment->external_key];
+
+        $this->as($this->owner)
+            ->getJson(route('workspace.stock.catalog.options', $query))
+            ->assertOk()
+            ->assertJsonPath('items.0.group', 'Безопасность')
+            ->assertJsonPath('items.0.items.0.name', 'ABS')
+            ->assertJsonPath('items.0.items.0.availability', 'standard');
+
+        $this->as($this->owner)
+            ->getJson(route('workspace.stock.catalog.options', ['series' => $query['series'], 'equipment' => 'missing']))
+            ->assertNotFound();
+
+        $this->as($this->owner)
+            ->getJson(route('workspace.stock.catalog.options', ['series' => $query['series']]))
+            ->assertStatus(422);
     }
 
     public function test_unknown_mark_model_series_return_not_found(): void

@@ -71,6 +71,18 @@ type StockDetail = {
     on_warranty: boolean;
     not_customs_cleared: boolean;
     description: string | null;
+    trade_in_benefit_input: string;
+    direct_benefit_input: string;
+    received_at: string | null;
+    dealership_name: string | null;
+    key_number: string | null;
+    parking_place: string | null;
+    internal_note: string | null;
+    is_withdrawn: boolean;
+    warehouse_status_label: string;
+    withdrawn_at: string | null;
+    withdrawn_reason: string | null;
+    withdrawn_note: string | null;
     cover_url: string | null;
     specs: SpecRow[];
     options: OptionGroup[];
@@ -81,7 +93,15 @@ type Props = {
     vehicle: StockDetail;
     status_options: Option[];
     availability_options: Option[];
+    withdrawal_reasons: Option[];
 };
+
+/** Rubles typed by hand («1 850 000», «50000,5») as a number; empty or broken input counts as 0. */
+function rubles(value: string): number {
+    const number = Number(value.replace(/\s/g, '').replace(',', '.'));
+
+    return Number.isFinite(number) ? number : 0;
+}
 
 function ownersLabel(count: number): string {
     const mod10 = count % 10;
@@ -101,6 +121,7 @@ export default function ShowStockVehicle({
     vehicle,
     status_options,
     availability_options,
+    withdrawal_reasons,
 }: Props) {
     const id = useId();
     const matchedColor = STOCK_COLORS.find(
@@ -136,6 +157,17 @@ export default function ShowStockVehicle({
         on_warranty: vehicle.on_warranty,
         not_customs_cleared: vehicle.not_customs_cleared,
         description: vehicle.description ?? '',
+        trade_in_benefit: vehicle.trade_in_benefit_input,
+        direct_benefit: vehicle.direct_benefit_input,
+        received_at: vehicle.received_at ?? '',
+        dealership_name: vehicle.dealership_name ?? '',
+        key_number: vehicle.key_number ?? '',
+        parking_place: vehicle.parking_place ?? '',
+        internal_note: vehicle.internal_note ?? '',
+        is_withdrawn: vehicle.is_withdrawn,
+        withdrawn_at: vehicle.withdrawn_at ?? '',
+        withdrawn_reason: vehicle.withdrawn_reason ?? '',
+        withdrawn_note: vehicle.withdrawn_note ?? '',
     });
 
     const photoForm = useForm<{ uploads: File[] }>({ uploads: [] });
@@ -149,6 +181,7 @@ export default function ShowStockVehicle({
             ...data,
             on_warranty: data.on_warranty ? 1 : 0,
             not_customs_cleared: data.not_customs_cleared ? 1 : 0,
+            is_withdrawn: data.is_withdrawn ? 1 : 0,
         }));
         form.submit(update(vehicle.public_id));
     };
@@ -283,12 +316,15 @@ export default function ShowStockVehicle({
                                                 className="flex items-start justify-between gap-3 text-sm"
                                             >
                                                 <span>{item.name}</span>
-                                                <span className="shrink-0 text-xs text-muted-foreground">
-                                                    {item.availability ===
-                                                    'standard'
-                                                        ? 'База'
-                                                        : 'Опция'}
-                                                </span>
+                                                {item.availability !==
+                                                    'selected' && (
+                                                    <span className="shrink-0 text-xs text-muted-foreground">
+                                                        {item.availability ===
+                                                        'standard'
+                                                            ? 'База'
+                                                            : 'Опция'}
+                                                    </span>
+                                                )}
                                             </li>
                                         ))}
                                     </ul>
@@ -411,7 +447,8 @@ export default function ShowStockVehicle({
                     )}
                     <TextField
                         id={`${id}-price`}
-                        label="Цена, ₽"
+                        label="Цена продажи, ₽"
+                        hint="Максимальная цена перепродажи с учетом всех выгод"
                         value={form.data.price}
                         onChange={(event) =>
                             form.setData('price', event.target.value)
@@ -478,6 +515,197 @@ export default function ShowStockVehicle({
                         <InputError message={form.errors.status} />
                     </div>
 
+                    <div className="grid gap-1.5">
+                        <Label>Статус склада</Label>
+                        <Select
+                            value={
+                                form.data.is_withdrawn
+                                    ? 'withdrawn'
+                                    : 'in_warehouse'
+                            }
+                            onValueChange={(value) =>
+                                form.setData((data) => ({
+                                    ...data,
+                                    is_withdrawn: value === 'withdrawn',
+                                    ...(value === 'withdrawn'
+                                        ? {}
+                                        : {
+                                              withdrawn_at: '',
+                                              withdrawn_reason: '',
+                                              withdrawn_note: '',
+                                          }),
+                                }))
+                            }
+                        >
+                            <SelectTrigger>
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="in_warehouse">
+                                    На складе
+                                </SelectItem>
+                                <SelectItem value="withdrawn">Выбыл</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    {form.data.is_withdrawn && (
+                        <>
+                            <TextField
+                                id={`${id}-withdrawn-at`}
+                                type="datetime-local"
+                                label="Дата выбытия"
+                                value={form.data.withdrawn_at}
+                                onChange={(event) =>
+                                    form.setData(
+                                        'withdrawn_at',
+                                        event.target.value,
+                                    )
+                                }
+                                error={form.errors.withdrawn_at}
+                            />
+                            <div className="grid gap-1.5">
+                                <Label>Причина выбытия</Label>
+                                <Select
+                                    value={form.data.withdrawn_reason}
+                                    onValueChange={(value) =>
+                                        form.setData('withdrawn_reason', value)
+                                    }
+                                >
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Причина не указана" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {withdrawal_reasons.map((option) => (
+                                            <SelectItem
+                                                key={option.value}
+                                                value={option.value}
+                                            >
+                                                {option.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                <InputError
+                                    message={form.errors.withdrawn_reason}
+                                />
+                            </div>
+                            <div className="grid gap-1.5 md:col-span-2">
+                                <Label htmlFor={`${id}-withdrawn-note`}>
+                                    Комментарий к выбытию
+                                </Label>
+                                <Textarea
+                                    id={`${id}-withdrawn-note`}
+                                    rows={3}
+                                    value={form.data.withdrawn_note}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'withdrawn_note',
+                                            event.target.value,
+                                        )
+                                    }
+                                />
+                                <InputError
+                                    message={form.errors.withdrawn_note}
+                                />
+                            </div>
+                        </>
+                    )}
+                    <TextField
+                        id={`${id}-received`}
+                        type="datetime-local"
+                        label="Дата приёма"
+                        value={form.data.received_at}
+                        onChange={(event) =>
+                            form.setData('received_at', event.target.value)
+                        }
+                        error={form.errors.received_at}
+                    />
+                    <TextField
+                        id={`${id}-trade-in`}
+                        label="Трейд-ин, ₽"
+                        hint="Выгода при сдаче автомобиля в трейд-ин"
+                        value={form.data.trade_in_benefit}
+                        onChange={(event) =>
+                            form.setData('trade_in_benefit', event.target.value)
+                        }
+                        error={form.errors.trade_in_benefit}
+                    />
+                    <TextField
+                        id={`${id}-direct-benefit`}
+                        label="Прямая выгода, ₽"
+                        value={form.data.direct_benefit}
+                        onChange={(event) =>
+                            form.setData('direct_benefit', event.target.value)
+                        }
+                        error={form.errors.direct_benefit}
+                    />
+                    <TextField
+                        id={`${id}-rrp`}
+                        label="РРЦ, ₽"
+                        hint="Рекомендованная розничная цена: цена + трейд-ин + прямая выгода. Считается автоматически."
+                        readOnly
+                        tabIndex={-1}
+                        className="bg-muted/50"
+                        value={
+                            form.data.price.trim() === ''
+                                ? ''
+                                : (
+                                      rubles(form.data.price) +
+                                      rubles(form.data.trade_in_benefit) +
+                                      rubles(form.data.direct_benefit)
+                                  ).toLocaleString('ru-RU', {
+                                      maximumFractionDigits: 2,
+                                  })
+                        }
+                    />
+                    <TextField
+                        id={`${id}-dealership`}
+                        label="Автосалон"
+                        value={form.data.dealership_name}
+                        onChange={(event) =>
+                            form.setData('dealership_name', event.target.value)
+                        }
+                        error={form.errors.dealership_name}
+                    />
+                    <TextField
+                        id={`${id}-key`}
+                        label="№ ключа"
+                        value={form.data.key_number}
+                        onChange={(event) =>
+                            form.setData('key_number', event.target.value)
+                        }
+                        error={form.errors.key_number}
+                    />
+                    <TextField
+                        id={`${id}-parking`}
+                        label="Машиноместо"
+                        value={form.data.parking_place}
+                        onChange={(event) =>
+                            form.setData('parking_place', event.target.value)
+                        }
+                        error={form.errors.parking_place}
+                    />
+                    <div className="grid gap-1.5 md:col-span-2">
+                        <Label htmlFor={`${id}-internal-note`}>
+                            Дополнительная информация
+                        </Label>
+                        <Textarea
+                            id={`${id}-internal-note`}
+                            rows={3}
+                            value={form.data.internal_note}
+                            onChange={(event) =>
+                                form.setData(
+                                    'internal_note',
+                                    event.target.value,
+                                )
+                            }
+                            placeholder="Введите текст"
+                        />
+                        <p className="text-xs text-muted-foreground">
+                            Внутренние комментарии: на сайте не публикуются.
+                        </p>
+                        <InputError message={form.errors.internal_note} />
+                    </div>
                     {isUsed && (
                         <div className="flex flex-wrap gap-4 md:col-span-2">
                             <label className="flex items-center gap-2 text-sm">

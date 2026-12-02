@@ -5,6 +5,7 @@ namespace App\Stock;
 use App\Catalog\AutoCatalog;
 use App\Catalog\ModificationFacts;
 use App\Enums\StockCondition;
+use App\Enums\StockSteering;
 use App\Models\Catalog\AutoEquipment;
 use App\Models\StockVehicle;
 use App\Models\VehiclePhoto;
@@ -48,6 +49,8 @@ final class StockPresenter
             'owners_count' => $vehicle->owners_count,
             'availability' => $vehicle->availability->value,
             'availability_label' => $vehicle->availability->label(),
+            'is_withdrawn' => $vehicle->is_withdrawn,
+            'warehouse_status_label' => $vehicle->is_withdrawn ? 'Выбыл' : 'На складе',
             'price' => $vehicle->price_minor === null ? null : Money::format($vehicle->price_minor, $vehicle->currency),
             'photos_count' => $vehicle->relationLoaded('photos')
                 ? $vehicle->photos->count()
@@ -84,10 +87,40 @@ final class StockPresenter
             'on_warranty' => $vehicle->on_warranty,
             'not_customs_cleared' => $vehicle->not_customs_cleared,
             'description' => $vehicle->description,
+            'modification_ref' => $vehicle->catalog_modification_ref,
+            'registration_number' => $vehicle->registration_number,
+            'body_number' => $vehicle->body_number,
+            'steering' => $vehicle->steering->value,
+            'condition_grade' => $vehicle->condition_grade?->value,
+            'condition_grade_label' => $vehicle->condition_grade?->label(),
+            'pts_number' => $vehicle->pts_number,
+            'sts_number' => $vehicle->sts_number,
+            'is_certified' => $vehicle->is_certified,
+            'registered_in_ru' => $vehicle->registered_in_ru,
+            'no_mileage_in_ru' => $vehicle->no_mileage_in_ru,
+            'vat_available' => $vehicle->vat_available,
+            'trade_in_benefit_input' => $vehicle->trade_in_benefit_minor === null ? '' : Money::toInput($vehicle->trade_in_benefit_minor, $vehicle->currency),
+            'direct_benefit_input' => $vehicle->direct_benefit_minor === null ? '' : Money::toInput($vehicle->direct_benefit_minor, $vehicle->currency),
+            'rrp' => $vehicle->rrp_minor === null ? null : Money::format($vehicle->rrp_minor, $vehicle->currency),
+            'received_at' => $vehicle->received_at?->format('Y-m-d\TH:i'),
+            'dealership_name' => $vehicle->dealership_name,
+            'key_number' => $vehicle->key_number,
+            'parking_place' => $vehicle->parking_place,
+            'internal_note' => $vehicle->internal_note,
+            'withdrawn_at' => $vehicle->withdrawn_at?->format('Y-m-d\TH:i'),
+            'withdrawn_reason' => $vehicle->withdrawn_reason?->value,
+            'withdrawn_reason_label' => $vehicle->withdrawn_reason?->label(),
+            'withdrawn_note' => $vehicle->withdrawn_note,
+            'source_url' => $vehicle->source_url,
+            'location_address' => $vehicle->location_address,
+            'video_url' => $vehicle->video_url,
+            'panorama_url' => $vehicle->panorama_url,
+            'selected_options' => $vehicle->selected_options ?? [],
             'specs' => $this->specs($vehicle, $names, $facts),
-            'options' => $equipment === null
-                ? []
-                : ($this->catalog->options([$equipment->id])[$equipment->id] ?? []),
+            'options' => $this->selectedOptions(
+                $vehicle,
+                $equipment === null ? [] : ($this->catalog->options([$equipment->id])[$equipment->id] ?? []),
+            ),
             'photos' => $vehicle->photos->map(fn (VehiclePhoto $photo): array => [
                 'public_id' => $photo->public_id,
                 'url' => $photo->url(),
@@ -155,7 +188,7 @@ final class StockPresenter
             ['label' => 'VIN', 'value' => $vehicle->condition === StockCondition::Used ? $this->maskVin($vehicle->vin) : null, 'emphasis' => false],
             ['label' => 'Тип двигателя', 'value' => $engine, 'emphasis' => false],
             ['label' => 'Объём двигателя', 'value' => $volume, 'emphasis' => false],
-            ['label' => 'Руль', 'value' => 'Левый', 'emphasis' => false],
+            ['label' => 'Руль', 'value' => $vehicle->steering === StockSteering::Right ? 'Правый' : 'Левый', 'emphasis' => false],
             ['label' => 'КПП', 'value' => $transmission, 'emphasis' => false],
             ['label' => 'Привод', 'value' => $drive, 'emphasis' => false],
             ['label' => 'Мощность двигателя', 'value' => $power, 'emphasis' => false],
@@ -188,6 +221,14 @@ final class StockPresenter
 
         $trims = $this->catalog->trims($series);
 
+        if ($vehicle->catalog_modification_ref !== null) {
+            foreach ($trims as $trim) {
+                if ((string) $trim['modification']->external_id === $vehicle->catalog_modification_ref) {
+                    return $trim['facts'];
+                }
+            }
+        }
+
         if ($vehicle->catalog_equipment_ref !== null) {
             foreach ($trims as $trim) {
                 foreach ($trim['equipments'] as $equipment) {
@@ -210,6 +251,58 @@ final class StockPresenter
         $series = $this->catalog->series($vehicle->catalog_series_ref);
 
         return $series === null ? null : $this->catalog->equipment($series, $vehicle->catalog_equipment_ref);
+    }
+
+    /**
+     * Options of the item page: the dealer's own picks grouped by the platform list, plus picks that only exist
+     * in the catalog Equipment. Older items without a stored pick show the whole Equipment list.
+     *
+     * @param  list<array{group: string, items: list<array{name: string, availability: string}>}>  $sections
+     * @return list<array{group: string, items: list<array{name: string, availability: string}>}>
+     */
+    private function selectedOptions(StockVehicle $vehicle, array $sections): array
+    {
+        if ($vehicle->selected_options === null) {
+            return $sections;
+        }
+
+        $chosen = array_flip($vehicle->selected_options);
+        $result = [];
+        $known = [];
+
+        foreach (StockOptionDictionary::groups() as $group) {
+            $names = [...$group['items'], ...array_merge(...array_column($group['selects'], 'choices') ?: [[]])];
+            $items = [];
+
+            foreach ($names as $name) {
+                $known[$name] = true;
+
+                if (isset($chosen[$name])) {
+                    $items[] = ['name' => $name, 'availability' => 'selected'];
+                }
+            }
+
+            $result[$group['title']] = $items;
+        }
+
+        foreach ($sections as $section) {
+            foreach ($section['items'] as $item) {
+                if (isset($chosen[$item['name']]) && ! isset($known[$item['name']])) {
+                    $result[$section['group']][] = $item;
+                    $known[$item['name']] = true;
+                }
+            }
+        }
+
+        $groups = [];
+
+        foreach ($result as $title => $items) {
+            if ($items !== []) {
+                $groups[] = ['group' => (string) $title, 'items' => $items];
+            }
+        }
+
+        return $groups;
     }
 
     private function maskVin(?string $vin): ?string

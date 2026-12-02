@@ -142,6 +142,23 @@ class SiteStockListingTest extends TestCase
         $this->assertSame(1, SiteStockListing::query()->count());
     }
 
+    public function test_withdrawn_car_cannot_be_added_and_is_hidden_on_the_site(): void
+    {
+        $withdrawn = $this->ready('gone', 10_000_000);
+        $withdrawn->forceFill(['is_withdrawn' => true])->save();
+
+        $this->as($this->owner)
+            ->post(route('sites.stock.store', $this->site), ['stock_vehicle' => $withdrawn->public_id])
+            ->assertSessionHasErrors('stock_vehicle');
+
+        $placed = $this->ready('left', 10_000_000);
+        SiteStockListing::factory()->create(['site_id' => $this->site->id, 'stock_vehicle_id' => $placed->id]);
+        $placed->forceFill(['is_withdrawn' => true])->save();
+
+        $this->as($this->owner)->get(route('sites.stock.index', $this->site))
+            ->assertInertia(fn (Assert $page) => $page->where('listings.0.visible', false));
+    }
+
     public function test_site_photos_do_not_replace_stock_photos(): void
     {
         $vehicle = $this->ready('photo', 10_000_000);

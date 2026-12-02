@@ -10,6 +10,7 @@ use App\Enums\StockVehicleStatus;
 use App\Models\Catalog\AutoSeries;
 use App\Stock\StockAccess;
 use App\Stock\StockColors;
+use App\Stock\StockListingFields;
 use App\Support\ImageUpload;
 use App\Support\Money;
 use Illuminate\Foundation\Http\FormRequest;
@@ -71,6 +72,8 @@ class StoreStockVehicleRequest extends FormRequest
             'description' => ['nullable', 'string', 'max:5000'],
             'uploads' => ['nullable', 'array', 'max:'.self::MAX_UPLOADS],
             'uploads.*' => ImageUpload::rules(),
+            ...StockListingFields::rules(),
+            ...StockListingFields::catalogRules(),
         ];
     }
 
@@ -102,6 +105,7 @@ class StoreStockVehicleRequest extends FormRequest
             'vin' => 'VIN',
             'price' => 'Цена',
             'inner_id' => 'Складской номер',
+            ...StockListingFields::attributes(),
         ];
     }
 
@@ -157,6 +161,14 @@ class StoreStockVehicleRequest extends FormRequest
 
             if ($equipment !== '' && $catalog->equipment($this->series, $equipment) === null) {
                 $validator->errors()->add('equipment', 'Выберите комплектацию этого кузова.');
+            } else {
+                StockListingFields::validateCatalog($validator, $this, $this->series, $equipment === '' ? null : $equipment);
+            }
+
+            StockListingFields::validateWarehouse($validator, $this);
+
+            if ($condition === StockCondition::Used && ! $this->filled('condition_grade')) {
+                $validator->errors()->add('condition_grade', 'Укажите состояние автомобиля.');
             }
 
             $price = $this->money($this->input('price'));
@@ -204,6 +216,9 @@ class StoreStockVehicleRequest extends FormRequest
      *   on_warranty: bool,
      *   not_customs_cleared: bool,
      *   description: string|null,
+     *   modification: string|null,
+     *   options: list<string>|null,
+     *   extra: array<string, mixed>,
      *   uploads: list<UploadedFile>
      * }
      */
@@ -239,6 +254,9 @@ class StoreStockVehicleRequest extends FormRequest
             'on_warranty' => $this->boolean('on_warranty'),
             'not_customs_cleared' => $this->boolean('not_customs_cleared'),
             'description' => $this->nullableString('description'),
+            'modification' => $this->nullableString('modification'),
+            'options' => StockListingFields::options($this) === [] ? null : StockListingFields::options($this),
+            'extra' => StockListingFields::values($this),
             'uploads' => $uploads,
         ];
     }
