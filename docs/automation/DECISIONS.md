@@ -2508,14 +2508,14 @@ Dealer-site audit: multi-page Catalog / Used / Specials listings only narrow by 
 ### Decision
 
 - Filters are query-string driven on listing pages only (index / mark / model as the section already defines); card pages stay unfiltered.
-- Mark / model stay in the URL; not duplicated as free-text filters.
+- Mark / model remain in the URL hierarchy **and** are available as cascading listing selects (`mark` / `model` query params on segments) so a multi-mark index can narrow without navigation (owner follow-up 2026-12-03).
 - Draft preview and published snapshot both honour the same filter contract; published Sites filter snapshot data only.
 - A Catalog vehicle matches if **any** of its offers matches the tech/price filters.
 - Stock vehicles without a linked modification may omit tech filters they cannot satisfy.
 
 #### Shared filters (Catalog, Новые, С пробегом)
 
-Страна (`auto_marks.country`); цена от–до; наличие (`in_stock` / `in_transit` / `on_order`); кузов; КПП; привод; тип двигателя; объём двигателя; мощность л.с. от–до; разгон 0–100 с от–до; расход до л/100 км (смешанный); количество мест; клиренс от мм; багажник от л; **цвет по канонической палитре** (ниже).
+Марка; модель (каскад от марки); страна (`auto_marks.country`); цена от–до; наличие (`in_stock` / `in_transit` / `on_order`); кузов; КПП; привод; тип двигателя; объём двигателя; мощность л.с. от–до; разгон 0–100 с от–до; расход до л/100 км (смешанный); количество мест; клиренс от мм; багажник от л; **цвет по канонической палитре** (ниже).
 
 #### Section-specific
 

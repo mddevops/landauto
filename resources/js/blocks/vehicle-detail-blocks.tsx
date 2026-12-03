@@ -16,6 +16,7 @@ import type { VehicleBinding, VehicleOffer } from '@/blocks/vehicles';
 import {
     PRICE_ON_REQUEST,
     primaryImage,
+    stockUnitFacts,
     vehicleFullTitle,
 } from '@/blocks/vehicles';
 import { cn } from '@/lib/utils';
@@ -123,23 +124,37 @@ function SpecList({ items }: { items: { label: string; value: string }[] }) {
     );
 }
 
-function CharacteristicGroups({ offer }: { offer: VehicleOffer }) {
+function CharacteristicGroups({
+    offer,
+    heading = 'Характеристики',
+}: {
+    offer: VehicleOffer;
+    heading?: string;
+}) {
     if (offer.characteristics.length === 0) {
         return (
-            <p className="text-sm text-neutral-500">
-                Характеристики не указаны.
-            </p>
+            <div>
+                <h4 className="mb-1 font-semibold">{heading}</h4>
+                <p className="text-sm text-neutral-500">
+                    Характеристики не указаны.
+                </p>
+            </div>
         );
     }
 
     return (
-        <div className="grid gap-6 md:grid-cols-2">
-            {offer.characteristics.map((section) => (
-                <div key={section.group}>
-                    <h3 className="mb-1 font-semibold">{section.group}</h3>
-                    <SpecList items={section.items} />
-                </div>
-            ))}
+        <div>
+            <h4 className="mb-3 font-semibold">{heading}</h4>
+            <div className="grid gap-6 md:grid-cols-2">
+                {offer.characteristics.map((section) => (
+                    <div key={section.group}>
+                        <h5 className="mb-1 font-medium text-neutral-800">
+                            {section.group}
+                        </h5>
+                        <SpecList items={section.items} />
+                    </div>
+                ))}
+            </div>
         </div>
     );
 }
@@ -147,9 +162,11 @@ function CharacteristicGroups({ offer }: { offer: VehicleOffer }) {
 function OptionGroups({
     offer,
     showOptional,
+    heading = 'Опции комплектации',
 }: {
     offer: VehicleOffer;
     showOptional: boolean;
+    heading?: string;
 }) {
     const sections = offer.options
         .map((section) => ({
@@ -162,46 +179,54 @@ function OptionGroups({
 
     if (sections.length === 0) {
         return (
-            <p className="text-sm text-neutral-500">Оснащение не указано.</p>
+            <div>
+                <h4 className="mb-1 font-semibold">{heading}</h4>
+                <p className="text-sm text-neutral-500">Опции не указаны.</p>
+            </div>
         );
     }
 
     return (
-        <div className="grid gap-6 md:grid-cols-2">
-            {sections.map((section) => (
-                <div key={section.group}>
-                    <h3 className="mb-2 font-semibold">{section.group}</h3>
-                    <ul className="flex flex-col gap-1.5 text-sm">
-                        {section.items.map((item) => (
-                            <li
-                                key={item.name}
-                                className="flex items-start gap-2"
-                            >
-                                {item.availability === 'standard' ? (
-                                    <Check
-                                        className="mt-0.5 size-4 shrink-0 text-(--lf-primary)"
-                                        aria-hidden
-                                    />
-                                ) : (
-                                    <Plus
-                                        className="mt-0.5 size-4 shrink-0 text-neutral-400"
-                                        aria-hidden
-                                    />
-                                )}
-                                <span>
-                                    {item.name}
-                                    {item.availability === 'optional' && (
-                                        <span className="text-neutral-500">
-                                            {' '}
-                                            — опция
-                                        </span>
+        <div>
+            <h4 className="mb-3 font-semibold">{heading}</h4>
+            <div className="grid gap-6 md:grid-cols-2">
+                {sections.map((section) => (
+                    <div key={section.group}>
+                        <h5 className="mb-2 font-medium text-neutral-800">
+                            {section.group}
+                        </h5>
+                        <ul className="flex flex-col gap-1.5 text-sm">
+                            {section.items.map((item) => (
+                                <li
+                                    key={item.name}
+                                    className="flex items-start gap-2"
+                                >
+                                    {item.availability === 'standard' ? (
+                                        <Check
+                                            className="mt-0.5 size-4 shrink-0 text-(--lf-primary)"
+                                            aria-hidden
+                                        />
+                                    ) : (
+                                        <Plus
+                                            className="mt-0.5 size-4 shrink-0 text-neutral-400"
+                                            aria-hidden
+                                        />
                                     )}
-                                </span>
-                            </li>
-                        ))}
-                    </ul>
-                </div>
-            ))}
+                                    <span>
+                                        {item.name}
+                                        {item.availability === 'optional' && (
+                                            <span className="text-neutral-500">
+                                                {' '}
+                                                — опция
+                                            </span>
+                                        )}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                ))}
+            </div>
         </div>
     );
 }
@@ -265,6 +290,7 @@ function Gallery({
             ),
         );
     };
+    const unitFacts = stockUnitFacts(vehicle);
 
     return (
         <div className="grid gap-6 lg:grid-cols-[2fr_1fr] lg:items-start">
@@ -358,6 +384,20 @@ function Gallery({
                         )}
                     </div>
                 )}
+                {unitFacts.length > 0 ? (
+                    <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-sm">
+                        {unitFacts.map((fact) => (
+                            <div key={fact.label} className="contents">
+                                <dt className="text-neutral-500">
+                                    {fact.label}
+                                </dt>
+                                <dd className="font-medium text-neutral-900">
+                                    {fact.value}
+                                </dd>
+                            </div>
+                        ))}
+                    </dl>
+                ) : null}
                 {showColors && set && (
                     <div className="flex flex-col gap-2">
                         <p className="text-sm text-neutral-500">
@@ -400,13 +440,16 @@ function OfferRow({
     offer: VehicleOffer;
     button: BlockRendererProps['state'];
 }) {
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = useState(true);
     const panelId = useId();
 
     return (
         <li className="rounded-(--lf-radius) border border-neutral-200">
             <div className="flex flex-wrap items-center gap-4 p-5">
                 <div className="min-w-48 flex-1">
+                    <p className="text-xs font-medium tracking-wide text-neutral-500 uppercase">
+                        Комплектация
+                    </p>
                     <div className="flex flex-wrap items-center gap-2">
                         <h3 className="text-lg font-semibold">
                             {offer.equipment.name}
@@ -417,8 +460,14 @@ function OfferRow({
                             </span>
                         )}
                     </div>
-                    <p className="text-sm text-neutral-500">
-                        {offer.modification.summary || offer.modification.name}
+                    <p className="mt-1 text-sm text-neutral-600">
+                        Модификация:{' '}
+                        <span className="font-medium text-neutral-900">
+                            {offer.modification.name}
+                        </span>
+                        {offer.modification.summary
+                            ? ` · ${offer.modification.summary}`
+                            : null}
                     </p>
                     {offer.availability_label && (
                         <p className="mt-1 text-sm">
@@ -444,7 +493,9 @@ function OfferRow({
                         onClick={() => setOpen(!open)}
                         className="inline-flex items-center gap-1 text-sm font-medium text-(--lf-primary) hover:underline"
                     >
-                        {open ? 'Скрыть подробности' : 'Подробнее'}
+                        {open
+                            ? 'Скрыть характеристики и опции'
+                            : 'Характеристики и опции'}
                         <ChevronDown
                             className={cn(
                                 'size-4 transition',
@@ -477,12 +528,14 @@ function OfferRow({
                 hidden={!open}
                 className="flex flex-col gap-6 border-t border-neutral-200 p-5"
             >
-                <div>
-                    <h4 className="mb-1 font-semibold">
-                        Модификация {offer.modification.name}
-                    </h4>
-                    <SpecList items={offer.modification.specs} />
-                </div>
+                {offer.modification.specs.length > 0 ? (
+                    <div>
+                        <h4 className="mb-1 font-semibold">
+                            Двигатель и трансмиссия
+                        </h4>
+                        <SpecList items={offer.modification.specs} />
+                    </div>
+                ) : null}
                 <CharacteristicGroups offer={offer} />
                 <OptionGroups offer={offer} showOptional />
             </div>

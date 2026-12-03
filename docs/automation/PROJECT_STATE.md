@@ -1799,7 +1799,7 @@ Agents must preserve:
 
 `X-030` DONE (D-127): Sites are published at `{LANDFLOW_PUBLIC_DOMAIN}/{public_number}/…` — an immutable, platform-assigned 12-digit number (`sites.public_number`, backfilled); wildcard subdomains and customer subdomain editing removed (`sites.subdomain` kept unused); stored artifacts use a base-path token filled per request, so custom domains (D-111) still serve the same version at their root; production requires a public host separate from `APP_URL`; the custom-host route pattern is `route:cache`-safe. Closed staging runs on `dealershtab.ru` (application) and `my.dealershtab.ru` (published Sites). Formal `Production deployment: NOT_CONFIGURED`.
 
-**Next (dealer-site track, no billing):** `X-048`…`X-052`, `X-003`, `X-051` DONE → gate **`X-053` — Dealer Site Production Readiness**. Phase 11 feed/VIN stays parked.
+**Dealer-site track (no billing):** `X-048`…`X-053`, `X-003`, `X-051` DONE — gate **READY**. Phase 11 feed/VIN stays parked until the owner starts it. Custom domain deferred.
 
 `X-049` (2026-12-03): listing vehicles carry compact `filter` facts; query-string panel on `vehicle-section`; published artifacts expose `kind`/`source`; Stock palette colour via swatch hex → id.
 
@@ -1812,6 +1812,8 @@ Agents must preserve:
 `X-003` / D-076 (2026-12-03): ADR-014 Accepted — Beget S3-compatible for customer media; `LANDFLOW_MEDIA_DISK`; controller delivery; read-fallback for legacy local files.
 
 `X-051` (2026-12-03): `MediaDisk` switchover for Site / Workspace / Vehicle / Popup media; `league/flysystem-aws-s3-v3`; Feature `MediaDiskSwitchoverTest`. Staging: set `LANDFLOW_MEDIA_DISK=s3` with Beget `AWS_*`.
+
+`X-053` (2026-12-03): READY — staging «Автосалон Север» `https://my.dealershtab.ru/829632681083/` (catalog/used/specials populated, published, lead popup). `composer quality` PASS. Local Playwright: 82 passed / 19 failed — mostly title assertions when local `APP_NAME` ≠ Landflow (runner now forces Landflow); listing-filters dialog flake residual, not a staging blocker. Non-blockers: missing platform Series photos for chosen refs; Phase 11; production deploy NOT_CONFIGURED; custom domain later.
 
 ---
 

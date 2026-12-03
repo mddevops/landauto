@@ -14,6 +14,8 @@ const baseURL = 'http://127.0.0.1:8200';
 const environment = {
     ...process.env,
     APP_ENV: 'e2e',
+    // Titles in Playwright specs expect Landflow; local .env may use a staging brand name.
+    APP_NAME: 'Landflow',
     VITE_APP_NAME: 'Landflow',
 };
 let serverDiagnostics = '';

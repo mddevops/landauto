@@ -4,6 +4,7 @@ import {
     EMPTY_FILTERS,
     facetValues,
     listingFiltersActive,
+    markModelFacets,
     parseListingFilters,
     STEERING_OPTIONS,
     writeListingFilters,
@@ -152,6 +153,10 @@ export function VehicleListingFilters({
     const [open, setOpen] = useState(() => listingFiltersActive(filters));
     const stock = kind === 'used' || kind === 'specials';
     const used = kind === 'used';
+    const { marks, models } = markModelFacets(vehicles);
+    const modelOptions = models.filter(
+        (entry) => filters.mark === null || entry.mark === filters.mark,
+    );
     const countries = facetValues(vehicles, 'country');
     const bodies = facetValues(vehicles, 'bodies');
     const transmissions = facetValues(vehicles, 'transmissions');
@@ -191,6 +196,41 @@ export function VehicleListingFilters({
             </div>
             <CollapsibleContent className="mt-4">
                 <div className="grid gap-4 rounded-(--lf-radius) border border-neutral-200 bg-neutral-50 p-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {marks.length > 0 ? (
+                        <Field label="Марка">
+                            <SelectField
+                                value={filters.mark}
+                                options={marks}
+                                onChange={(mark) => {
+                                    const nextModel =
+                                        mark !== null &&
+                                        filters.model !== null &&
+                                        models.some(
+                                            (entry) =>
+                                                entry.mark === mark &&
+                                                entry.value === filters.model,
+                                        )
+                                            ? filters.model
+                                            : null;
+                                    patch({ mark, model: nextModel });
+                                }}
+                            />
+                        </Field>
+                    ) : null}
+
+                    {modelOptions.length > 0 ? (
+                        <Field label="Модель">
+                            <SelectField
+                                value={filters.model}
+                                options={modelOptions.map((entry) => ({
+                                    value: entry.value,
+                                    label: entry.label,
+                                }))}
+                                onChange={(model) => patch({ model })}
+                            />
+                        </Field>
+                    ) : null}
+
                     {countries.length > 0 ? (
                         <Field label="Страна">
                             <SelectField

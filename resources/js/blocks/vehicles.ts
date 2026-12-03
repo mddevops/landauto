@@ -110,6 +110,51 @@ export function vehicleFullTitle(vehicle: VehicleBinding): string {
     return `${vehicle.title} ${vehicle.generation} ${vehicle.series}`;
 }
 
+function formatKm(value: number): string {
+    return `${new Intl.NumberFormat('ru-RU').format(value)} км`;
+}
+
+/** Hand-filled Ready Stock facts for listing cards and the item gallery. */
+export function stockUnitFacts(
+    vehicle: VehicleBinding,
+): { label: string; value: string }[] {
+    if (vehicle.kind !== 'stock') {
+        return [];
+    }
+
+    const facts: { label: string; value: string }[] = [];
+
+    if (vehicle.mark) {
+        facts.push({ label: 'Марка', value: vehicle.mark });
+    }
+
+    if (vehicle.model) {
+        facts.push({ label: 'Модель', value: vehicle.model });
+    }
+
+    const complectation = vehicle.offers[0]?.equipment.name;
+    if (complectation) {
+        facts.push({ label: 'Комплектация', value: complectation });
+    }
+
+    if (vehicle.mileage_km !== null && vehicle.mileage_km !== undefined) {
+        facts.push({ label: 'Пробег', value: formatKm(vehicle.mileage_km) });
+    }
+
+    if (vehicle.owners_count !== null && vehicle.owners_count !== undefined) {
+        facts.push({
+            label: 'Владельцев',
+            value: String(vehicle.owners_count),
+        });
+    }
+
+    if (vehicle.color?.name) {
+        facts.push({ label: 'Цвет', value: vehicle.color.name });
+    }
+
+    return facts;
+}
+
 /** Image of the primary angle in a colour, else its first image. */
 export function primaryImage(
     vehicle: VehicleBinding,

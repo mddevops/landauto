@@ -7,7 +7,11 @@ import type { BlockRendererProps, BlockState } from '@/blocks/state';
 import { flag, group, items, text } from '@/blocks/state';
 import { TriggerScope } from '@/blocks/trigger-context';
 import type { VehicleBinding, VehicleMediaSet } from '@/blocks/vehicles';
-import { PRICE_ON_REQUEST, primaryImage } from '@/blocks/vehicles';
+import {
+    PRICE_ON_REQUEST,
+    primaryImage,
+    stockUnitFacts,
+} from '@/blocks/vehicles';
 import { cn } from '@/lib/utils';
 
 export function useVehicle(
@@ -126,6 +130,7 @@ export function VehicleCard({
         showDescription && vehicle.description?.trim()
             ? vehicle.description.trim()
             : null;
+    const unitFacts = stockUnitFacts(vehicle);
 
     return (
         <article className="flex h-full flex-col overflow-hidden rounded-(--lf-radius) border border-neutral-200 bg-white text-neutral-900">
@@ -149,6 +154,20 @@ export function VehicleCard({
                         {vehicleSubtitle(vehicle)}
                     </p>
                 </div>
+                {unitFacts.length > 0 ? (
+                    <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+                        {unitFacts.map((fact) => (
+                            <div key={fact.label} className="contents">
+                                <dt className="text-neutral-500">
+                                    {fact.label}
+                                </dt>
+                                <dd className="font-medium text-neutral-900">
+                                    {fact.value}
+                                </dd>
+                            </div>
+                        ))}
+                    </dl>
+                ) : null}
                 {description ? (
                     <p className="line-clamp-3 text-sm whitespace-pre-line text-neutral-600">
                         {description}
@@ -183,7 +202,7 @@ export function VehicleCard({
                         Выгода до {vehicle.benefit_up_to_label}
                     </p>
                 )}
-                {vehicle.offers.length > 0 && (
+                {vehicle.kind !== 'stock' && vehicle.offers.length > 0 && (
                     <p className="text-sm text-neutral-500">
                         {offersCount(vehicle.offers.length)}
                     </p>

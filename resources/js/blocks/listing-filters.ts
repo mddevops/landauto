@@ -6,6 +6,10 @@ export type { VehicleFilterFacts };
 export type ListingVehicle = CatalogVehicle;
 
 export type ListingFilterState = {
+    /** Mark URL segment (`vehicle.mark.segment`). */
+    mark: string | null;
+    /** Model URL segment (`vehicle.model.segment`). */
+    model: string | null;
     country: string | null;
     price_min: number | null;
     price_max: number | null;
@@ -34,6 +38,8 @@ export type ListingFilterState = {
 };
 
 export const EMPTY_FILTERS: ListingFilterState = {
+    mark: null,
+    model: null,
     country: null,
     price_min: null,
     price_max: null,
@@ -95,6 +101,8 @@ const INT_KEYS = [
 ] as const;
 
 const STRING_KEYS = [
+    'mark',
+    'model',
     'country',
     'body',
     'transmission',
@@ -182,6 +190,8 @@ export function parseListingFilters(
 
 export function listingFiltersActive(filters: ListingFilterState): boolean {
     return (
+        filters.mark !== null ||
+        filters.model !== null ||
         filters.country !== null ||
         filters.price_min !== null ||
         filters.price_max !== null ||
@@ -348,6 +358,14 @@ export function matchesListingFilters(
     const facts = vehicle.filter ?? emptyFacts();
     const pricesRub = facts.prices.map((minor) => Math.round(minor / 100));
 
+    if (filters.mark !== null && vehicle.mark.segment !== filters.mark) {
+        return false;
+    }
+
+    if (filters.model !== null && vehicle.model.segment !== filters.model) {
+        return false;
+    }
+
     if (filters.country !== null && facts.country !== filters.country) {
         return false;
     }
@@ -461,6 +479,37 @@ export function applyListingFilters(
     return vehicles.filter((vehicle) =>
         matchesListingFilters(vehicle, filters),
     );
+}
+
+/** Mark / model facets for listing selects (segment → display name). */
+export function markModelFacets(vehicles: ListingVehicle[]): {
+    marks: { value: string; label: string }[];
+    models: { value: string; label: string; mark: string }[];
+} {
+    const marks = new Map<string, string>();
+    const models = new Map<
+        string,
+        { value: string; label: string; mark: string }
+    >();
+
+    for (const vehicle of vehicles) {
+        marks.set(vehicle.mark.segment, vehicle.mark.name);
+        const key = `${vehicle.mark.segment}/${vehicle.model.segment}`;
+        models.set(key, {
+            value: vehicle.model.segment,
+            label: vehicle.model.name,
+            mark: vehicle.mark.segment,
+        });
+    }
+
+    return {
+        marks: [...marks.entries()]
+            .map(([value, label]) => ({ value, label }))
+            .sort((a, b) => a.label.localeCompare(b.label, 'ru')),
+        models: [...models.values()].sort((a, b) =>
+            a.label.localeCompare(b.label, 'ru'),
+        ),
+    };
 }
 
 export function facetValues(

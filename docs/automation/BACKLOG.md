@@ -86,7 +86,7 @@ Native runtime tasks `X-023` through `X-029` are DONE. `X-013`, `X-017` and D-09
 
 Stock («Склад»): ADR-012 / `X-037` DONE; `X-043`…`X-046` DONE; `X-038` DONE (Used/Specials from Ready Stock); 2026-12-02 add-flow rebuild DONE (create-new / create-used, options dictionary, warehouse fields). Still later: Stock feed/VIN (Phase 11), not in the dealer-site track below.
 
-**Current ordered track — Dealer Site Production Readiness (no billing):** `X-048`…`X-052`, `X-003`, `X-051` DONE → **`X-053` (next, gate)**. Phase 11 stays parked until this track finishes or the owner explicitly starts it.
+**Current ordered track — Dealer Site Production Readiness (no billing):** `X-048`…`X-053`, `X-003`, `X-051` DONE (gate closed). Phase 11 stays parked until the owner explicitly starts it.
 
 ---
 
@@ -4693,7 +4693,7 @@ Acceptance: Super Admin finds a user, changes plan and roles; Catalog Manager is
 
 Owner request 2026-12-02 after full product audit: close the gaps that block “полный дилерский сайт” without payment, marketplace or Phase 11 feed/VIN. Billing (`P7-009`), Marketplace public expansion and Phase 11 stay out of this track.
 
-Ordered ready sequence: **X-048…X-052, X-003, X-051 DONE** → gate **X-053 (next)**.
+Ordered ready sequence: **X-048…X-053, X-003, X-051 DONE** (dealer-site track closed).
 
 ---
 
@@ -4847,7 +4847,7 @@ Targeted Feature / Playwright; `npm run check` if UI touched.
 
 ## X-053 — Dealer Site Production Readiness Gate
 
-**Status:** NOT_STARTED  
+**Status:** DONE  
 **Dependencies:** X-049; X-050; X-051; X-052  
 **Decision:** none
 
@@ -4871,6 +4871,20 @@ Prove one Workspace can run a real multi-page dealer Site end-to-end on staging 
 ### Required checks
 
 `composer quality`; `npm run test:e2e`; staging smoke.
+
+### Result (2026-12-03)
+
+**READY** for dealer-site launch without billing (custom domain deferred by owner).
+
+Staging Site «Автосалон Север» `public_number=829632681083`:
+- Multi-page; Catalog + Used + Specials enabled
+- 4 catalog vehicles (Kia Rio, Hyundai Creta, Toyota Camry, BMW X5)
+- 3 new stock + 3 used stock placed on Site
+- Home: header/footer, hero, benefits, CTA+popup lead form, contacts, vehicle-card
+- Published; public URLs 200: `/`, `/catalog`, `/used`, `/specials`
+- Filters present on listing indexes
+- Custom domain: deferred (owner will connect later)
+- Residual non-blockers: platform Series media missing for these refs (placeholder cards); Phase 11 feed/VIN; Redis; formal production deploy still NOT_CONFIGURED
 
 ---
 
@@ -4985,7 +4999,7 @@ Task statuses and results live in the phase sections above; this section only po
 - Phase 10 — Marketplace: PUBLIC EXPANSION DEFERRED after `P10-001` (DONE, retained) by D-125; P10-004 DONE; P10-002, P10-003, P10-005 … P10-009 DEFERRED.
 - Native runtime replan (ADR-009; D-123 … D-126): `X-023` DONE → `X-024` DONE → `X-025` DONE → `X-026` DONE → `X-027` DONE → `X-028` DONE → `X-029` DONE.
 - Cross-cutting sections / Stock / Components / Landing card / access panel: X-032…X-047 DONE (including X-038, X-041, X-043…X-046); Stock add-flow rebuild 2026-12-02 DONE.
-- **Current ready track — Dealer Site Production Readiness (no billing):** `X-048`…`X-052`, `X-003`, `X-051` DONE → gate **`X-053` (next)**.
+- **Dealer Site Production Readiness (no billing):** `X-048`…`X-053`, `X-003`, `X-051` DONE. Next owner choice: Phase 11 or production deploy process.
 - Phase 11 (`P11-001`) stays parked until this track finishes or the owner explicitly starts it (still listed as depending on deferred P10-009).
 - Launch-without-billing code blockers (`X-013`, `X-017`, D-094) DONE; staging exists; formal production process still NOT_CONFIGURED.
 

@@ -105,7 +105,7 @@ class VehicleBlocksTest extends TestCase
     {
         $this->as()->post(route('sites.blocks.store', [$this->site, $this->page]), ['block' => 'vehicle-grid'])->assertSessionHasNoErrors();
         $block = $this->page->blocks()->sole();
-        $this->assertSame('1.1.0', $block->version->version);
+        $this->assertSame('1.2.0', $block->version->version);
         $this->assertSame(
             ['enabled' => false, 'per_view' => 'three', 'gap' => 'medium', 'arrows' => true, 'dots' => true, 'loop' => false, 'autoplay' => false, 'delay' => 's5'],
             $block->state_json['carousel'],
