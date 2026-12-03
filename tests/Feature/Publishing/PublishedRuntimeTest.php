@@ -323,7 +323,7 @@ class PublishedRuntimeTest extends TestCase
         $media->width = 10;
         $media->height = 10;
         $media->site()->associate($this->site)->save();
-        Storage::disk(PopupMedia::DISK)->put($media->path, 'png-bytes');
+        Storage::disk(PopupMedia::disk())->put($media->path, 'png-bytes');
 
         return $media;
     }
@@ -338,7 +338,7 @@ class PublishedRuntimeTest extends TestCase
         $asset->width = 10;
         $asset->height = 10;
         $asset->site()->associate($this->site)->save();
-        Storage::disk(SiteAsset::DISK)->put($asset->path, 'jpeg-bytes');
+        Storage::disk(SiteAsset::disk())->put($asset->path, 'jpeg-bytes');
 
         return $asset;
     }

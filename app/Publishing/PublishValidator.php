@@ -26,9 +26,9 @@ use App\Models\SiteComponent;
 use App\Models\User;
 use App\Models\VehiclePhoto;
 use App\Popups\PopupLaunch;
+use App\Support\MediaDisk;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Centralized Publish validation (P5-004). Reads the current Draft and reports what would make
@@ -357,7 +357,7 @@ final class PublishValidator
         $assets = SiteAsset::query()->where('site_id', $site->id)->whereIn('public_id', array_keys($ids))->get();
 
         foreach ($assets as $asset) {
-            if (! Storage::disk(SiteAsset::DISK)->exists($asset->path)) {
+            if (! MediaDisk::exists($asset->path)) {
                 $this->error('asset_file_missing', 'Файл изображения не найден в хранилище.', target: $asset->public_id);
             }
         }
@@ -427,7 +427,7 @@ final class PublishValidator
         }
 
         foreach (VehiclePhoto::query()->whereIn('public_id', $photoIds)->get() as $photo) {
-            if (! Storage::disk(VehiclePhoto::DISK)->exists($photo->path)) {
+            if (! MediaDisk::exists($photo->path)) {
                 $this->error('media_file_missing', 'Файл фотографии автомобиля не найден в хранилище.', target: $photo->public_id);
             }
         }
@@ -445,7 +445,7 @@ final class PublishValidator
             $form = $popup->form;
 
             foreach (PopupMedia::query()->where('site_id', $site->id)->whereIn('public_id', PopupLaunch::mediaIds($popup->launch_json))->get() as $file) {
-                if (! Storage::disk(PopupMedia::DISK)->exists($file->path)) {
+                if (! MediaDisk::exists($file->path)) {
                     $this->error('popup_media_missing', 'Файл картинки попапа не найден в хранилище.', target: $popup->public_id);
                 }
             }

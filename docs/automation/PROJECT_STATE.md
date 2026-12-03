@@ -1799,7 +1799,19 @@ Agents must preserve:
 
 `X-030` DONE (D-127): Sites are published at `{LANDFLOW_PUBLIC_DOMAIN}/{public_number}/…` — an immutable, platform-assigned 12-digit number (`sites.public_number`, backfilled); wildcard subdomains and customer subdomain editing removed (`sites.subdomain` kept unused); stored artifacts use a base-path token filled per request, so custom domains (D-111) still serve the same version at their root; production requires a public host separate from `APP_URL`; the custom-host route pattern is `route:cache`-safe. Closed staging runs on `dealershtab.ru` (application) and `my.dealershtab.ru` (published Sites). Formal `Production deployment: NOT_CONFIGURED`.
 
-**Next (dealer-site track, no billing):** `X-048` — Public Vehicle Listing Filters Shape → `X-049` → `X-050`; parallel `X-003` (D-076, Beget S3 candidate) → `X-051`; then `X-052` → gate `X-053`. Phase 11 feed/VIN stays parked.
+**Next (dealer-site track, no billing):** `X-048`…`X-052`, `X-003`, `X-051` DONE → gate **`X-053` — Dealer Site Production Readiness**. Phase 11 feed/VIN stays parked.
+
+`X-049` (2026-12-03): listing vehicles carry compact `filter` facts; query-string panel on `vehicle-section`; published artifacts expose `kind`/`source`; Stock palette colour via swatch hex → id.
+
+`X-050` (2026-12-03): public `VehicleCard` renders description + availability; Stock warehouse fields stay out of bindings; `WIDGET_EDITOR.md` matches published canvas runtime.
+
+`D-136` APPROVED: public binding returns full safe card fields (`kind` catalog|stock); blocks choose visibility; warehouse/PTS/STS stay server-only.
+
+`X-052` (2026-12-03): published lead path verified (Submission before Delivery); Russian public form error/success copy; Feature `PublishedLeadDeliveryTest`; Playwright popup submit already covered.
+
+`X-003` / D-076 (2026-12-03): ADR-014 Accepted — Beget S3-compatible for customer media; `LANDFLOW_MEDIA_DISK`; controller delivery; read-fallback for legacy local files.
+
+`X-051` (2026-12-03): `MediaDisk` switchover for Site / Workspace / Vehicle / Popup media; `league/flysystem-aws-s3-v3`; Feature `MediaDiskSwitchoverTest`. Staging: set `LANDFLOW_MEDIA_DISK=s3` with Beget `AWS_*`.
 
 ---
 

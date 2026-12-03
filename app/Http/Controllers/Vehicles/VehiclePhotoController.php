@@ -15,13 +15,13 @@ use App\Models\WorkspaceVehicle;
 use App\Stock\StockAccess;
 use App\Support\DesignerScope;
 use App\Support\ImageUpload;
+use App\Support\MediaDisk;
 use App\Support\WorkspaceContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator as ValidatorFacade;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -54,11 +54,11 @@ class VehiclePhotoController extends Controller
             abort_unless($photo->workspace_vehicle_id !== null && Gate::allows(WorkspacePermission::ManageWorkspaceVehicleLibrary->value), 404);
         }
 
-        return Storage::disk(VehiclePhoto::DISK)->response($photo->path, basename($photo->path), [
+        return MediaDisk::response($photo->path, basename($photo->path), [
             'Content-Type' => $photo->mime_type,
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, max-age=31536000, immutable',
-        ]);
+        ]) ?? abort(404);
     }
 
     public function catalogUpload(Request $request, string $vehicle): RedirectResponse

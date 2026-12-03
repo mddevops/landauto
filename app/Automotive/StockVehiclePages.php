@@ -18,7 +18,10 @@ use App\Models\SiteStockListing;
  */
 final class StockVehiclePages
 {
-    public function __construct(private AutoCatalog $catalog) {}
+    public function __construct(
+        private AutoCatalog $catalog,
+        private ListingFilterFacts $filters,
+    ) {}
 
     /**
      * @return list<VehiclePage>
@@ -59,6 +62,7 @@ final class StockVehiclePages
         }
 
         $series = $this->catalog->seriesByRefs($listings->map(fn (SiteStockListing $listing): string => $listing->stockVehicle->catalog_series_ref)->all());
+        $facts = $this->filters->forStockListings($listings, $series);
         $pages = [];
         $taken = [];
 
@@ -85,6 +89,7 @@ final class StockVehiclePages
                 'model' => ['name' => $model->name, 'segment' => self::segment($model->url)],
                 'slug' => $slug,
                 'title' => trim("{$model->mark->name} {$model->name} {$vehicle->year}"),
+                'filter' => $facts[$vehicle->public_id] ?? ListingFilterFacts::emptyPublic(),
             ];
         }
 

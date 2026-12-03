@@ -1,4 +1,4 @@
-/** auto.ru-style body colour swatches for the Stock wizard. */
+/** Canonical auto.ru-style body colour palette (D-135): Stock, filters, feeds. */
 export type StockColor = {
     id: string;
     name: string;
@@ -75,7 +75,7 @@ export const STOCK_COLORS: StockColor[] = [
     },
     {
         id: '660099',
-        name: 'Бордовый',
+        name: 'Пурпурный',
         hex: '#C5172D',
         gradient: null,
     },

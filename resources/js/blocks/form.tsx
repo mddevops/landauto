@@ -68,6 +68,18 @@ function initialValues(form: FormRuntime): FormValues {
     );
 }
 
+function phoneDigits(raw: string): string {
+    const digits = raw.replace(/\D/g, '');
+
+    if (digits.length === 11 && (digits[0] === '7' || digits[0] === '8')) {
+        return digits.slice(1);
+    }
+
+    return digits.startsWith('7') && digits.length > 10
+        ? digits.slice(1, 11)
+        : digits.slice(0, 10);
+}
+
 /** UX-only checks; the backend re-validates everything. */
 function clientErrors(
     form: FormRuntime,
@@ -78,16 +90,61 @@ function clientErrors(
     for (const field of form.fields) {
         const value = values[field.key];
 
-        if (!field.required || field.type === 'hidden') {
+        if (field.type === 'hidden') {
             continue;
         }
 
-        if (field.type === 'consent' && value !== true) {
-            errors[field.key] = 'Подтвердите согласие.';
-        } else if (field.type === 'checkbox' && value !== true) {
-            errors[field.key] = 'Отметьте этот пункт.';
-        } else if (typeof value === 'string' && value.trim() === '') {
-            errors[field.key] = 'Заполните это поле.';
+        if (field.type === 'consent') {
+            if (field.required && value !== true) {
+                errors[field.key] = 'Подтвердите согласие.';
+            }
+
+            continue;
+        }
+
+        if (field.type === 'checkbox') {
+            if (field.required && value !== true) {
+                errors[field.key] = 'Отметьте этот пункт.';
+            }
+
+            continue;
+        }
+
+        if (typeof value !== 'string') {
+            continue;
+        }
+
+        const empty = value.trim() === '';
+
+        if (field.type === 'phone') {
+            if (empty) {
+                if (field.required) {
+                    errors[field.key] = 'Введите номер телефона';
+                }
+            } else if (phoneDigits(value).length < 10) {
+                errors[field.key] = 'Введите номер телефона полностью';
+            }
+
+            continue;
+        }
+
+        if (field.type === 'email') {
+            if (empty) {
+                if (field.required) {
+                    errors[field.key] = 'Введите e-mail';
+                }
+            } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())) {
+                errors[field.key] = 'Введите корректный e-mail';
+            }
+
+            continue;
+        }
+
+        if (field.required && empty) {
+            errors[field.key] =
+                field.type === 'select'
+                    ? 'Выберите значение'
+                    : 'Заполните это поле.';
         }
     }
 

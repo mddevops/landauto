@@ -16,13 +16,18 @@ use Illuminate\Support\Str;
  * generation, plus the body when the generation repeats), unique among vehicles of the same mark
  * and editable by the customer.
  *
- * @phpstan-type VehiclePage array{public_id: string, mark: array{name: string, segment: string}, model: array{name: string, segment: string}, slug: string, title: string}
+ * @phpstan-import-type FilterFacts from ListingFilterFacts
+ *
+ * @phpstan-type VehiclePage array{public_id: string, mark: array{name: string, segment: string}, model: array{name: string, segment: string}, slug: string, title: string, filter: FilterFacts}
  */
 final class VehiclePages
 {
     public const SLUG_MAX = 100;
 
-    public function __construct(private AutoCatalog $catalog) {}
+    public function __construct(
+        private AutoCatalog $catalog,
+        private ListingFilterFacts $filters,
+    ) {}
 
     /**
      * Visible vehicles of the Site with their address segments, in Site order.
@@ -33,8 +38,9 @@ final class VehiclePages
     {
         $this->ensureSlugs($site);
 
-        $vehicles = $site->vehicles()->where('status', true)->ordered()->get();
+        $vehicles = $this->filters->loadSiteVehicles($site);
         $series = $this->catalog->seriesByRefs($vehicles->map(fn (SiteVehicle $vehicle): string => $vehicle->catalog_series_ref)->all());
+        $facts = $this->filters->forSiteVehicles($vehicles, $series);
         $pages = [];
 
         foreach ($vehicles as $vehicle) {
@@ -51,6 +57,7 @@ final class VehiclePages
                 'model' => ['name' => $model->name, 'segment' => self::segment($model->url)],
                 'slug' => $vehicle->slug,
                 'title' => $vehicle->custom_name ?? trim("{$model->mark->name} {$model->name} {$row->generation->name} {$row->name}"),
+                'filter' => $facts[$vehicle->public_id] ?? ListingFilterFacts::emptyPublic(),
             ];
         }
 

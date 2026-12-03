@@ -112,8 +112,18 @@ class PublishedStockSectionsTest extends TestCase
         $this->assertContains('specials/kia/rio', $slugs);
         $this->assertContains('specials/kia/rio/new-9', $slugs);
 
-        $this->visit('/used/kia/rio/used-77')->assertOk()->assertSee('KIA Rio 2021', false);
+        $usedModel = PublishedPage::query()
+            ->where('published_version_id', $version->id)
+            ->where('slug', 'used/kia/rio')
+            ->firstOrFail();
+        $usedCatalog = $usedModel->hydration_json['catalog'] ?? [];
+        $this->assertSame('used', $usedCatalog['kind'] ?? null);
+        $this->assertSame('stock', $usedCatalog['source'] ?? null);
+        $this->assertSame(2021, $usedCatalog['vehicles'][0]['filter']['year_from'] ?? null);
+        $this->assertSame(12_000, $usedCatalog['vehicles'][0]['filter']['mileage_km'] ?? null);
+
         $this->visit('/used/kia/rio')->assertOk();
+        $this->visit('/used/kia/rio/used-77')->assertOk()->assertSee('KIA Rio 2021', false);
         $this->visit('/specials/kia/rio/new-9')->assertOk()->assertSee('KIA Rio 2025', false);
         $this->visit('/used/kia/used-77')->assertNotFound();
         $this->visit('/used/kia/rio/missing')->assertNotFound();

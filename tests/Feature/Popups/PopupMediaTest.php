@@ -31,7 +31,7 @@ class PopupMediaTest extends TestCase
     {
         parent::setUp();
 
-        Storage::fake(PopupMedia::DISK);
+        Storage::fake(PopupMedia::disk());
         // Uploads need a storage allowance (X-017); a Workspace without a Plan has none.
         $this->workspace = Workspace::factory()->create(['plan_id' => app(DefaultWorkspacePlan::class)->resolve()->id]);
         $this->site = Site::factory()->for($this->workspace)->create();
@@ -48,7 +48,7 @@ class PopupMediaTest extends TestCase
         $media = PopupMedia::query()->sole();
         $this->assertSame("popup-media/{$this->site->public_id}/{$media->public_id}.png", $media->path);
         $this->assertSame(['image/png', 320, 120, $this->site->id], [$media->mime_type, $media->width, $media->height, $media->site_id]);
-        Storage::disk(PopupMedia::DISK)->assertExists($media->path);
+        Storage::disk(PopupMedia::disk())->assertExists($media->path);
 
         $response->assertJsonPath('public_id', $media->public_id)
             ->assertJsonPath('url', route('sites.popups.media.show', [$this->site, $media], false))

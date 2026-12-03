@@ -7,10 +7,10 @@ use App\Http\Requests\UploadSiteAssetRequest;
 use App\Models\Site;
 use App\Models\SiteAsset;
 use App\Support\DesignerScope;
+use App\Support\MediaDisk;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
@@ -37,13 +37,12 @@ class SiteAssetController extends Controller
         $asset->height = (int) $height;
         $asset->site()->associate($site);
 
-        $disk = Storage::disk(SiteAsset::DISK);
-        $disk->putFileAs(dirname($asset->path), $file, basename($asset->path));
+        MediaDisk::putFileAs(dirname($asset->path), $file, basename($asset->path));
 
         try {
             DB::transaction(fn () => $asset->save());
         } catch (Throwable $exception) {
-            $disk->delete($asset->path);
+            MediaDisk::delete($asset->path);
 
             throw $exception;
         }
@@ -56,7 +55,7 @@ class SiteAssetController extends Controller
         $scope->asset($site, $asset);
         Gate::authorize('view', $site);
 
-        return Storage::disk(SiteAsset::DISK)->response(
+        return MediaDisk::response(
             $asset->path,
             basename($asset->path),
             [
@@ -64,6 +63,6 @@ class SiteAssetController extends Controller
                 'X-Content-Type-Options' => 'nosniff',
                 'Cache-Control' => 'private, max-age=31536000, immutable',
             ],
-        );
+        ) ?? abort(404);
     }
 }

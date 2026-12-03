@@ -12,6 +12,7 @@ use App\Models\SeriesMediaImage;
 use App\Models\Site;
 use App\Models\SiteAsset;
 use App\Models\VehiclePhoto;
+use App\Support\MediaDisk;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
@@ -33,7 +34,7 @@ class PublishedAssetController extends Controller
 
         $file = SiteAsset::query()->where('site_id', $site->id)->where('public_id', strtolower($asset))->first();
 
-        return $file === null ? ResolvePublicSite::notFound() : $this->serve(SiteAsset::DISK, $file->path, $file->mime_type);
+        return $file === null ? ResolvePublicSite::notFound() : $this->serveCustomer($file->path, $file->mime_type);
     }
 
     public function media(Request $request, string $version, string $image): Response
@@ -43,7 +44,7 @@ class PublishedAssetController extends Controller
         if ($this->references($site, $version, PublishedAssetKind::VehiclePhoto, $image)) {
             $photo = VehiclePhoto::withTrashed()->where('workspace_id', $site->workspace_id)->where('public_id', strtolower($image))->first();
 
-            return $photo === null ? ResolvePublicSite::notFound() : $this->serve(VehiclePhoto::DISK, $photo->path, $photo->mime_type);
+            return $photo === null ? ResolvePublicSite::notFound() : $this->serveCustomer($photo->path, $photo->mime_type);
         }
 
         // Versions published before ADR-010 referenced platform media directly.
@@ -66,7 +67,7 @@ class PublishedAssetController extends Controller
 
         $file = PopupMedia::query()->where('site_id', $site->id)->where('public_id', strtolower($media))->first();
 
-        return $file === null ? ResolvePublicSite::notFound() : $this->serve(PopupMedia::DISK, $file->path, $file->mime_type);
+        return $file === null ? ResolvePublicSite::notFound() : $this->serveCustomer($file->path, $file->mime_type);
     }
 
     private function references(Site $site, string $version, PublishedAssetKind $kind, string $publicId): bool
@@ -77,6 +78,17 @@ class PublishedAssetController extends Controller
             ->where('status', PublishedVersionStatus::Ready->value)
             ->whereHas('assetReferences', fn ($query) => $query->where('kind', $kind->value)->where('reference_public_id', strtolower($publicId)))
             ->exists();
+    }
+
+    private function serveCustomer(string $path, string $mime): Response
+    {
+        $response = MediaDisk::response($path, basename($path), [
+            'Content-Type' => $mime,
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'public, max-age=31536000, immutable',
+        ]);
+
+        return $response ?? ResolvePublicSite::notFound();
     }
 
     private function serve(string $disk, string $path, string $mime): Response

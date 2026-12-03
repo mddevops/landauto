@@ -91,6 +91,7 @@ final class SectionManifest
             $blob = [
                 'public_id' => $section->public_id,
                 'type' => $section->type->value,
+                'kind' => $props['kind'],
                 'title' => $section->title,
                 'prefix' => $section->prefix,
                 'root' => $props['root'],

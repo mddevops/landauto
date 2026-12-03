@@ -17,7 +17,7 @@ use App\Models\SiteSection;
  * @phpstan-import-type VehiclePage from VehiclePages
  *
  * @phpstan-type PageContext array{role: string, mark: string|null, model: string|null, vehicle: string|null}
- * @phpstan-type CatalogProps array{public_id: string, title: string, prefix: string, root: bool, enabled: bool, source: string, pages: array<string, string>, vehicles: list<VehiclePage>}
+ * @phpstan-type CatalogProps array{public_id: string, title: string, prefix: string, root: bool, enabled: bool, source: string, kind: string, pages: array<string, string>, vehicles: list<VehiclePage>}
  */
 final class SectionCatalog
 {
@@ -76,6 +76,7 @@ final class SectionCatalog
             'root' => $section->type->atRoot(),
             'enabled' => $section->enabled,
             'source' => $section->type->fromStock() ? 'stock' : 'site',
+            'kind' => $section->type->value,
             'pages' => $section->pages()->get()
                 ->mapWithKeys(fn (Page $page): array => [$page->section_role->value => $page->public_id])
                 ->all(),

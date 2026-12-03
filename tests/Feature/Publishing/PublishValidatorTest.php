@@ -139,7 +139,7 @@ class PublishValidatorTest extends TestCase
         $this->assertSame(['popup_media_missing'], $result->errorCodes());
         $this->assertSame(['popup_without_form'], array_map(fn (PublishIssue $issue): string => $issue->code, $result->warnings));
 
-        Storage::disk(PopupMedia::DISK)->put($media->path, 'png-bytes');
+        Storage::disk(PopupMedia::disk())->put($media->path, 'png-bytes');
 
         $this->assertTrue($this->validate()->passes());
     }

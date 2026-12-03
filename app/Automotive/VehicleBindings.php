@@ -20,7 +20,50 @@ use App\Support\Money;
  * @phpstan-type Spec array{label: string, value: string}
  * @phpstan-type Offer array{public_id: string, modification: array{name: string, summary: string, specs: list<Spec>}, equipment: array{name: string}, price_label: string|null, rrp_label: string|null, availability_label: string|null, badge: string|null, benefits: list<array{label: string, amount_label: string}>, characteristics: list<array{group: string, items: list<Spec>}>, options: list<array{group: string, items: list<array{name: string, availability: string}>}>}
  * @phpstan-type Image array{public_id: string, angle: string, label: string, url: string, width: int, height: int}
- * @phpstan-type Vehicle array{public_id: string, mark: string, model: string, generation: string, years: string|null, series: string, title: string, description?: string, price_from_label: string|null, benefit_up_to_label: string|null, media: array{source: string|null, primary_angle: string|null, sets: list<array{public_id: string, name: string, swatch_hex: string|null, images: list<Image>}>, gallery: list<array{public_id: string, url: string, width: int, height: int}>}, offers: list<Offer>}
+ * @phpstan-type Vehicle array{
+ *     public_id: string,
+ *     kind?: 'catalog'|'stock',
+ *     mark: string,
+ *     model: string,
+ *     generation: string,
+ *     years: string|null,
+ *     series: string,
+ *     title: string,
+ *     country?: string|null,
+ *     description?: string|null,
+ *     price_from_label: string|null,
+ *     benefit_up_to_label: string|null,
+ *     condition?: array{value: string, label: string},
+ *     year?: int,
+ *     body?: string|null,
+ *     color?: array{name: string, hex: string|null, palette_id: string|null},
+ *     mileage_km?: int|null,
+ *     owners_count?: int|null,
+ *     vin?: string|null,
+ *     registration_number?: string|null,
+ *     body_number?: string|null,
+ *     steering?: array{value: string, label: string},
+ *     condition_grade?: array{value: string, label: string}|null,
+ *     availability?: array{value: string, label: string},
+ *     is_certified?: bool,
+ *     registered_in_ru?: bool,
+ *     no_mileage_in_ru?: bool,
+ *     vat_available?: bool,
+ *     on_warranty?: bool,
+ *     not_customs_cleared?: bool,
+ *     trade_in_benefit_label?: string|null,
+ *     direct_benefit_label?: string|null,
+ *     rrp_label?: string|null,
+ *     location_address?: string|null,
+ *     source_url?: string|null,
+ *     video_url?: string|null,
+ *     panorama_url?: string|null,
+ *     selected_options?: list<string>,
+ *     purchased_year?: int|null,
+ *     purchased_month?: int|null,
+ *     media: array{source: string|null, primary_angle: string|null, sets: list<array{public_id: string, name: string, swatch_hex: string|null, images: list<Image>}>, gallery: list<array{public_id: string, url: string, width: int, height: int}>},
+ *     offers: list<Offer>
+ * }
  */
 final class VehicleBindings
 {
@@ -128,9 +171,12 @@ final class VehicleBindings
             }
 
             $vehicleMedia = $media[$vehicle->public_id];
+            $country = $row->generation->model->mark->country;
             $bindings[] = [
                 'public_id' => $vehicle->public_id,
+                'kind' => 'catalog',
                 ...$title,
+                'country' => $country !== null && $country !== '' ? $country : null,
                 // Present only when set, so manifests of vehicles without one keep their pre-P8 hash.
                 ...($vehicle->custom_description === null ? [] : ['description' => $vehicle->custom_description]),
                 'price_from_label' => $cheapest === null ? null : Money::format((int) $cheapest->price_minor, $cheapest->currency),

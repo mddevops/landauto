@@ -11,11 +11,13 @@ use App\Models\Site;
 use App\Models\SiteStockListing;
 use App\Models\StockVehicle;
 use App\Models\VehiclePhoto;
+use App\Stock\StockColors;
 use App\Support\Money;
 use Illuminate\Support\Collection;
 
 /**
  * Stock → Vehicle binding shape for Used / Specials (X-038). Blocks reuse the same registry fields.
+ * Public card gets every safe Stock fact; warehouse CRM fields never leave the server.
  *
  * @phpstan-import-type Vehicle from VehicleBindings
  */
@@ -71,6 +73,9 @@ final class StockBindings
             $priceLabel = $priceMinor === null
                 ? null
                 : Money::format($priceMinor, $currency);
+            $rrpLabel = $vehicle->rrp_minor !== null && ($priceMinor === null || $vehicle->rrp_minor > $priceMinor)
+                ? Money::format($vehicle->rrp_minor, $currency)
+                : null;
             $equipment = $vehicle->catalog_equipment_ref === null
                 ? null
                 : $this->catalog->equipment($row, $vehicle->catalog_equipment_ref);
@@ -96,6 +101,7 @@ final class StockBindings
             $characteristics = $modificationFacts === null
                 ? []
                 : ($this->catalog->characteristics([$trim['modification']->id])[$trim['modification']->id] ?? []);
+            $benefits = self::stockBenefits($vehicle, $currency);
 
             $offers = [[
                 'public_id' => $offerId,
@@ -106,10 +112,10 @@ final class StockBindings
                 ],
                 'equipment' => ['name' => $equipment?->displayName() ?? 'Комплектация'],
                 'price_label' => $priceLabel,
-                'rrp_label' => null,
+                'rrp_label' => $rrpLabel,
                 'availability_label' => $vehicle->availability->label(),
                 'badge' => $vehicle->condition->label(),
-                'benefits' => [],
+                'benefits' => $benefits,
                 'characteristics' => $characteristics,
                 'options' => $options,
             ]];
@@ -121,17 +127,21 @@ final class StockBindings
                 ];
             }
 
+            $country = $row->generation->model->mark->country;
             $bindings[] = [
                 'public_id' => $vehicle->public_id,
+                'kind' => 'stock',
                 'mark' => $title['mark'],
                 'model' => $title['model'],
                 'generation' => $title['generation'],
                 'years' => $title['years'],
                 'series' => $title['series'],
                 'title' => trim("{$title['title']} {$vehicle->year}"),
-                ...($vehicle->description === null ? [] : ['description' => $vehicle->description]),
+                'country' => $country !== null && $country !== '' ? $country : null,
+                'description' => $vehicle->description,
                 'price_from_label' => $priceLabel,
-                'benefit_up_to_label' => null,
+                'benefit_up_to_label' => self::benefitUpToLabel($vehicle, $currency),
+                ...self::unit($vehicle),
                 'media' => $this->media($vehicle, $listing->photos_custom ? $listing->photos : $vehicle->photos, $listing->photos_custom ? $listing->public_id : $vehicle->public_id),
                 'offers' => $offers,
             ];
@@ -170,6 +180,131 @@ final class StockBindings
         }
 
         return ['vehicles' => $vehicles, 'offers' => $offers];
+    }
+
+    /**
+     * Safe Stock unit facts for public cards / future blocks (no warehouse CRM).
+     *
+     * @return array{
+     *     condition: array{value: string, label: string},
+     *     year: int,
+     *     body: string|null,
+     *     color: array{name: string, hex: string|null, palette_id: string|null},
+     *     mileage_km: int|null,
+     *     owners_count: int|null,
+     *     vin: string|null,
+     *     registration_number: string|null,
+     *     body_number: string|null,
+     *     steering: array{value: string, label: string},
+     *     condition_grade: array{value: string, label: string}|null,
+     *     availability: array{value: string, label: string},
+     *     is_certified: bool,
+     *     registered_in_ru: bool,
+     *     no_mileage_in_ru: bool,
+     *     vat_available: bool,
+     *     on_warranty: bool,
+     *     not_customs_cleared: bool,
+     *     trade_in_benefit_label: string|null,
+     *     direct_benefit_label: string|null,
+     *     rrp_label: string|null,
+     *     location_address: string|null,
+     *     source_url: string|null,
+     *     video_url: string|null,
+     *     panorama_url: string|null,
+     *     selected_options: list<string>,
+     *     purchased_year: int|null,
+     *     purchased_month: int|null
+     * }
+     */
+    private static function unit(StockVehicle $vehicle): array
+    {
+        $currency = $vehicle->currency;
+
+        return [
+            'condition' => [
+                'value' => $vehicle->condition->value,
+                'label' => $vehicle->condition->label(),
+            ],
+            'year' => $vehicle->year,
+            'body' => $vehicle->body_name,
+            'color' => [
+                'name' => $vehicle->color_name,
+                'hex' => $vehicle->color_swatch_hex,
+                'palette_id' => StockColors::idByHex($vehicle->color_swatch_hex),
+            ],
+            'mileage_km' => $vehicle->mileage_km,
+            'owners_count' => $vehicle->owners_count,
+            'vin' => $vehicle->vin,
+            'registration_number' => $vehicle->registration_number,
+            'body_number' => $vehicle->body_number,
+            'steering' => [
+                'value' => $vehicle->steering->value,
+                'label' => $vehicle->steering->label(),
+            ],
+            'condition_grade' => $vehicle->condition_grade === null
+                ? null
+                : [
+                    'value' => $vehicle->condition_grade->value,
+                    'label' => $vehicle->condition_grade->label(),
+                ],
+            'availability' => [
+                'value' => $vehicle->availability->value,
+                'label' => $vehicle->availability->label(),
+            ],
+            'is_certified' => $vehicle->is_certified,
+            'registered_in_ru' => $vehicle->registered_in_ru,
+            'no_mileage_in_ru' => $vehicle->no_mileage_in_ru,
+            'vat_available' => $vehicle->vat_available,
+            'on_warranty' => $vehicle->on_warranty,
+            'not_customs_cleared' => $vehicle->not_customs_cleared,
+            'trade_in_benefit_label' => $vehicle->trade_in_benefit_minor === null
+                ? null
+                : Money::format($vehicle->trade_in_benefit_minor, $currency),
+            'direct_benefit_label' => $vehicle->direct_benefit_minor === null
+                ? null
+                : Money::format($vehicle->direct_benefit_minor, $currency),
+            'rrp_label' => $vehicle->rrp_minor === null
+                ? null
+                : Money::format($vehicle->rrp_minor, $currency),
+            'location_address' => $vehicle->location_address,
+            'source_url' => $vehicle->source_url,
+            'video_url' => $vehicle->video_url,
+            'panorama_url' => $vehicle->panorama_url,
+            'selected_options' => $vehicle->selected_options ?? [],
+            'purchased_year' => $vehicle->purchased_year,
+            'purchased_month' => $vehicle->purchased_month,
+        ];
+    }
+
+    private static function benefitUpToLabel(StockVehicle $vehicle, string $currency): ?string
+    {
+        $sum = (int) $vehicle->trade_in_benefit_minor + (int) $vehicle->direct_benefit_minor;
+
+        return $sum > 0 ? Money::format($sum, $currency) : null;
+    }
+
+    /**
+     * @return list<array{label: string, amount_label: string}>
+     */
+    private static function stockBenefits(StockVehicle $vehicle, string $currency): array
+    {
+        $benefits = [];
+
+        if ($vehicle->trade_in_benefit_minor !== null && $vehicle->trade_in_benefit_minor > 0) {
+            $benefits[] = [
+                'label' => 'Трейд-ин',
+                'amount_label' => Money::format($vehicle->trade_in_benefit_minor, $currency),
+            ];
+        }
+
+        if ($vehicle->direct_benefit_minor !== null && $vehicle->direct_benefit_minor > 0) {
+            $benefits[] = [
+                'label' => 'Прямая выгода',
+                'amount_label' => Money::format($vehicle->direct_benefit_minor, $currency),
+            ];
+        }
+
+        return $benefits;
     }
 
     /**

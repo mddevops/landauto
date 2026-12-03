@@ -182,6 +182,8 @@ final class PublishedArtifactBuilder
                 'prefix' => $catalog['prefix'],
                 'root' => (bool) ($catalog['root'] ?? false),
                 'enabled' => true,
+                'source' => $catalog['source'] ?? 'site',
+                'kind' => $catalog['kind'] ?? $catalog['type'] ?? 'catalog',
                 'pages' => (object) $catalog['pages'],
                 'vehicles' => $catalog['vehicles'],
                 'base' => PublicBasePath::prefix(''),

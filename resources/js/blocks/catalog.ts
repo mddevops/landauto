@@ -1,12 +1,38 @@
 /** Catalog / Stock section of a Site (ADR-011, D-131, X-038). */
 export type SectionPageRole = 'index' | 'mark' | 'model' | 'item';
 
+/** Compact D-135 facts on catalog.vehicles (X-049). */
+export type VehicleFilterFacts = {
+    country: string | null;
+    prices: number[];
+    availabilities: string[];
+    bodies: string[];
+    transmissions: string[];
+    drives: string[];
+    engines: string[];
+    volumes: number[];
+    powers: number[];
+    accelerations: number[];
+    consumptions: number[];
+    seats: number[];
+    clearances: number[];
+    trunks: number[];
+    color_ids: string[];
+    year_from: number | null;
+    year_to: number | null;
+    steering: string | null;
+    mileage_km: number | null;
+    owners_count: number | null;
+};
+
 export type CatalogVehicle = {
     public_id: string;
     mark: { name: string; segment: string };
     model: { name: string; segment: string };
     slug: string;
     title: string;
+    /** Compact D-135 facts for listing filters (X-049); optional for older snapshots. */
+    filter?: VehicleFilterFacts;
 };
 
 export type CatalogProps = {
@@ -18,6 +44,8 @@ export type CatalogProps = {
     enabled: boolean;
     /** site = Catalog/Card (D-131); stock = Used/Specials (mark/model/path_key). */
     source?: 'site' | 'stock';
+    /** Section type: catalog | used | specials | card. */
+    kind?: string;
     pages: Partial<Record<SectionPageRole, string>>;
     vehicles: CatalogVehicle[];
 };
@@ -40,6 +68,7 @@ export type CatalogRuntime = {
     title: string;
     enabled: boolean;
     source?: 'site' | 'stock';
+    kind?: string;
     vehicles: CatalogVehicle[];
     href: (target: CatalogTarget) => string | null;
 };
@@ -182,6 +211,7 @@ export function runtimeCatalog(
               title: catalog.title,
               enabled: catalog.enabled,
               source: catalog.source,
+              kind: catalog.kind,
               vehicles: catalog.vehicles,
               href: (target) => href(catalog, target),
           }

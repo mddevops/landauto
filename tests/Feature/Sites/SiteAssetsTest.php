@@ -27,7 +27,7 @@ class SiteAssetsTest extends TestCase
     {
         parent::setUp();
 
-        Storage::fake(SiteAsset::DISK);
+        Storage::fake(SiteAsset::disk());
     }
 
     public function test_designer_uploads_image_to_server_generated_private_path(): void
@@ -42,7 +42,7 @@ class SiteAssetsTest extends TestCase
         $asset = $site->assets()->sole();
         $this->assertSame("site-assets/{$site->public_id}/{$asset->public_id}.png", $asset->path);
         $this->assertSame(['image/png', 640, 480], [$asset->mime_type, $asset->width, $asset->height]);
-        Storage::disk(SiteAsset::DISK)->assertExists($asset->path);
+        Storage::disk(SiteAsset::disk())->assertExists($asset->path);
 
         $this->as($user, $workspace)->get(route('sites.designer', $site))
             ->assertInertia(fn (Assert $page) => $page
@@ -70,7 +70,7 @@ class SiteAssetsTest extends TestCase
             ->assertSessionHasErrors('file');
 
         $this->assertSame(0, SiteAsset::query()->count());
-        $this->assertSame([], Storage::disk(SiteAsset::DISK)->allFiles());
+        $this->assertSame([], Storage::disk(SiteAsset::disk())->allFiles());
     }
 
     public function test_content_editor_cannot_upload_and_foreign_site_is_not_found(): void
@@ -87,7 +87,7 @@ class SiteAssetsTest extends TestCase
     {
         [$user, $workspace, $site] = $this->siteFor(WorkspaceRole::ContentEditor);
         $asset = SiteAsset::factory()->for($site)->create();
-        Storage::disk(SiteAsset::DISK)->put($asset->path, 'png-bytes');
+        Storage::disk(SiteAsset::disk())->put($asset->path, 'png-bytes');
         $sibling = Site::factory()->for($workspace)->create();
         $foreignAsset = SiteAsset::factory()->create();
 

@@ -112,8 +112,11 @@ class VehicleBindingsTest extends TestCase
         $this->assertCount(1, $bindings);
         $binding = $bindings[0];
         $this->assertSame($vehicle->public_id, $binding['public_id']);
+        $this->assertSame('catalog', $binding['kind']);
         $this->assertSame(['Kia', 'Rio', 'IV Рестайлинг', 'Седан', 'Kia Rio'], [$binding['mark'], $binding['model'], $binding['generation'], $binding['series'], $binding['title']]);
         $this->assertArrayNotHasKey('description', $binding);
+        $this->assertArrayNotHasKey('year', $binding);
+        $this->assertArrayNotHasKey('mileage_km', $binding);
         $this->assertSame("1\u{00A0}500\u{00A0}000\u{00A0}₽", $binding['price_from_label']);
         $this->assertSame("100\u{00A0}000\u{00A0}₽", $binding['benefit_up_to_label']);
 

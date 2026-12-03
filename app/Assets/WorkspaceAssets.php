@@ -7,10 +7,10 @@ use App\Models\SiteAsset;
 use App\Models\Workspace;
 use App\Models\WorkspaceAsset;
 use App\Support\ImageUpload;
+use App\Support\MediaDisk;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -47,13 +47,12 @@ final class WorkspaceAssets
         $asset->height = (int) $info[1];
         $asset->workspace()->associate($workspace);
 
-        $disk = Storage::disk(WorkspaceAsset::DISK);
-        $disk->putFileAs(dirname($asset->path), $file, basename($asset->path));
+        MediaDisk::putFileAs(dirname($asset->path), $file, basename($asset->path));
 
         try {
             DB::transaction(fn () => $asset->save());
         } catch (Throwable $exception) {
-            $disk->delete($asset->path);
+            MediaDisk::delete($asset->path);
 
             throw $exception;
         }
@@ -72,9 +71,7 @@ final class WorkspaceAssets
 
         $this->storage->assertCanStore($site->workspace, $source->size_bytes);
 
-        $disk = Storage::disk(SiteAsset::DISK);
-
-        if (! $disk->exists($source->path)) {
+        if (! MediaDisk::exists($source->path)) {
             throw ValidationException::withMessages(['site' => 'Файл изображения недоступен. Загрузите его заново.']);
         }
 
@@ -87,12 +84,14 @@ final class WorkspaceAssets
         $asset->height = $source->height;
         $asset->site()->associate($site);
 
-        $disk->copy($source->path, $asset->path);
+        if (! MediaDisk::copy($source->path, $asset->path)) {
+            throw ValidationException::withMessages(['site' => 'Файл изображения недоступен. Загрузите его заново.']);
+        }
 
         try {
             DB::transaction(fn () => $asset->save());
         } catch (Throwable $exception) {
-            $disk->delete($asset->path);
+            MediaDisk::delete($asset->path);
 
             throw $exception;
         }
@@ -109,6 +108,6 @@ final class WorkspaceAssets
     public function delete(WorkspaceAsset $asset): void
     {
         DB::transaction(fn () => $asset->delete());
-        Storage::disk(WorkspaceAsset::DISK)->delete($asset->path);
+        MediaDisk::delete($asset->path);
     }
 }

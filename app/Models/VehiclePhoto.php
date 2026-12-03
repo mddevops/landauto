@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\MediaAngle;
 use App\Models\Concerns\HasImmutablePublicId;
+use App\Support\MediaDisk;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Model;
@@ -44,7 +45,10 @@ class VehiclePhoto extends Model
 {
     use HasImmutablePublicId, SoftDeletes;
 
-    public const DISK = 'local';
+    public static function disk(): string
+    {
+        return MediaDisk::name();
+    }
 
     public const SOURCE_CATALOG = 'catalog';
 

@@ -1,11 +1,16 @@
 import { Car } from 'lucide-react';
 import type { CatalogGroup, CatalogTarget } from '@/blocks/catalog';
 import { groupModels, groupVehicles } from '@/blocks/catalog';
+import { applyListingFilters } from '@/blocks/listing-filters';
 import { Container } from '@/blocks/official-blocks';
 import { useBlockRenderContext } from '@/blocks/render-context';
 import type { BlockRendererProps } from '@/blocks/state';
 import { flag, text } from '@/blocks/state';
 import { cardImage, VehicleCard } from '@/blocks/vehicle-blocks';
+import {
+    useListingFilterState,
+    VehicleListingFilters,
+} from '@/blocks/vehicle-listing-filters';
 import { cn } from '@/lib/utils';
 
 const columnsClass: Record<string, string> = {
@@ -94,6 +99,7 @@ function GroupCard({
  */
 export function VehicleSectionBlock({ state }: BlockRendererProps) {
     const { catalog, pageContext } = useBlockRenderContext();
+    const [filters, setFilters] = useListingFilterState();
     const columns =
         typeof state.columns === 'string' && state.columns in columnsClass
             ? columnsClass[state.columns]
@@ -102,7 +108,8 @@ export function VehicleSectionBlock({ state }: BlockRendererProps) {
     const mark = pageContext?.mark ?? null;
     const model = pageContext?.model ?? null;
     const stock = catalog?.source === 'stock';
-    const vehicles = (catalog?.vehicles ?? []).filter((vehicle) => {
+    const kind = catalog?.kind ?? (stock ? 'used' : 'catalog');
+    const scoped = (catalog?.vehicles ?? []).filter((vehicle) => {
         if (mark !== null && vehicle.mark.segment !== mark) {
             return false;
         }
@@ -112,8 +119,9 @@ export function VehicleSectionBlock({ state }: BlockRendererProps) {
 
         return true;
     });
+    const vehicles = applyListingFilters(scoped, filters);
     const level = model !== null ? 'model' : mark !== null ? 'mark' : 'index';
-    const first = vehicles[0];
+    const first = scoped[0] ?? vehicles[0];
     const autoTitle =
         level === 'model' && first
             ? `${first.mark.name} ${first.model.name}`
@@ -191,21 +199,39 @@ export function VehicleSectionBlock({ state }: BlockRendererProps) {
                         )}
                     </div>
                 )}
+                {catalog !== null && scoped.length > 0 ? (
+                    <VehicleListingFilters
+                        vehicles={scoped}
+                        kind={kind}
+                        filters={filters}
+                        onChange={setFilters}
+                    />
+                ) : null}
                 {catalog === null ? (
                     <Placeholder>
                         Добавьте раздел автомобилей в «Разделах» сайта.
                     </Placeholder>
-                ) : vehicles.length === 0 ? (
+                ) : scoped.length === 0 ? (
                     <Placeholder>
                         {stock
                             ? 'Добавьте готовые автомобили на склад.'
                             : 'Добавьте автомобили в разделе «Автомобили» сайта.'}
+                    </Placeholder>
+                ) : vehicles.length === 0 ? (
+                    <Placeholder>
+                        Нет автомобилей по выбранным фильтрам.
                     </Placeholder>
                 ) : level === 'model' || (level === 'mark' && !stock) ? (
                     <VehicleCards
                         ids={vehicles.map((vehicle) => vehicle.public_id)}
                         columns={columns}
                         showPrice={flag(state, 'show_price', true)}
+                        showDescription={flag(state, 'show_description', true)}
+                        showAvailability={flag(
+                            state,
+                            'show_availability',
+                            true,
+                        )}
                         buttonLabel={buttonLabel}
                     />
                 ) : level === 'mark' && stock && mark ? (
@@ -249,11 +275,15 @@ function VehicleCards({
     ids,
     columns,
     showPrice,
+    showDescription,
+    showAvailability,
     buttonLabel,
 }: {
     ids: string[];
     columns: string;
     showPrice: boolean;
+    showDescription: boolean;
+    showAvailability: boolean;
     buttonLabel: string;
 }) {
     const { vehicle } = useBlockRenderContext();
@@ -271,6 +301,8 @@ function VehicleCards({
                                   showPrice={showPrice}
                                   showBenefit={showPrice}
                                   showColors
+                                  showDescription={showDescription}
+                                  showAvailability={showAvailability}
                                   button={{ label: buttonLabel }}
                               />
                           </li>,

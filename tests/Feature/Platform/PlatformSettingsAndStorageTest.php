@@ -51,7 +51,7 @@ class PlatformSettingsAndStorageTest extends TestCase
 
     public function test_site_asset_upload_respects_workspace_storage_quota(): void
     {
-        Storage::fake(SiteAsset::DISK);
+        Storage::fake(SiteAsset::disk());
 
         $owner = User::factory()->create();
         $plan = app(DefaultWorkspacePlan::class)->resolve();

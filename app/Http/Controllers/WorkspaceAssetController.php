@@ -9,13 +9,13 @@ use App\Http\Requests\UploadWorkspaceAssetRequest;
 use App\Models\Site;
 use App\Models\Workspace;
 use App\Models\WorkspaceAsset;
+use App\Support\MediaDisk;
 use App\Support\SiteAccessResolver;
 use App\Support\WorkspaceContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -77,7 +77,7 @@ class WorkspaceAssetController extends Controller
     {
         $libraryAsset = $this->asset($this->authorizeLibrary(), $asset);
 
-        return Storage::disk(WorkspaceAsset::DISK)->response(
+        return MediaDisk::response(
             $libraryAsset->path,
             basename($libraryAsset->path),
             [
@@ -85,7 +85,7 @@ class WorkspaceAssetController extends Controller
                 'X-Content-Type-Options' => 'nosniff',
                 'Cache-Control' => 'private, max-age=31536000, immutable',
             ],
-        );
+        ) ?? abort(404);
     }
 
     public function destroy(string $asset, WorkspaceAssets $assets): RedirectResponse

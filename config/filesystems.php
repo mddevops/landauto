@@ -17,6 +17,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Customer media disk (ADR-014 / D-076)
+    |--------------------------------------------------------------------------
+    |
+    | Site Assets, Workspace Assets, Stock / Vehicle photos and Popup media.
+    | Allowed values: local | s3. Staging/production should use s3 (Beget).
+    |
+    */
+
+    'media_disk' => env('LANDFLOW_MEDIA_DISK', 'local'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Filesystem Disks
     |--------------------------------------------------------------------------
     |

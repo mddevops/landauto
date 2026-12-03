@@ -16,6 +16,7 @@ use App\Models\VehicleColor;
 use App\Models\VehiclePhoto;
 use App\Models\WorkspaceVehicle;
 use App\Support\ImageUpload;
+use App\Support\MediaDisk;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -116,10 +117,9 @@ final class VehiclePhotos
             'mime_type' => $mime,
             'sort_order' => $color === null ? ((int) $vehicle->photos()->max('sort_order')) + 1 : ($angle?->position() ?? 0),
         ], $extension);
-        $disk = Storage::disk(VehiclePhoto::DISK);
-        $disk->putFileAs(dirname($photo->path), $file, basename($photo->path));
+        MediaDisk::putFileAs(dirname($photo->path), $file, basename($photo->path));
 
-        return $this->persist($photo, (string) $disk->get($photo->path));
+        return $this->persist($photo, (string) MediaDisk::get($photo->path));
     }
 
     public function addColor(WorkspaceVehicle|SiteVehicle $vehicle, string $name, ?string $swatch): VehicleColor
@@ -140,7 +140,7 @@ final class VehiclePhotos
         }
 
         foreach ($from->photos()->get() as $photo) {
-            $this->store($to, VehiclePhoto::DISK, $photo->path, [
+            $this->store($to, MediaDisk::name(), $photo->path, [
                 'angle' => $photo->angle,
                 'source' => $photo->source,
                 'original_name' => $photo->original_name,
@@ -187,7 +187,7 @@ final class VehiclePhotos
 
         $path = $photo->path;
         $photo->forceDelete();
-        Storage::disk(VehiclePhoto::DISK)->delete($path);
+        MediaDisk::delete($path);
     }
 
     public function removeColor(VehicleColor $color): void
@@ -234,15 +234,17 @@ final class VehiclePhotos
      */
     private function store(WorkspaceVehicle|SiteVehicle|StockVehicle $vehicle, string $disk, string $path, array $attributes, ?VehicleColor $color = null): ?VehiclePhoto
     {
-        $contents = Storage::disk($disk)->get($path);
+        $contents = $disk === 'auto_catalog'
+            ? Storage::disk($disk)->get($path)
+            : MediaDisk::get($path);
         $extension = ImageUpload::TYPES[$attributes['mime_type']] ?? null;
 
-        if ($contents === null || $extension === null) {
+        if (! is_string($contents) || $extension === null) {
             return null;
         }
 
         $photo = $this->newPhoto($vehicle, $color, $attributes, $extension);
-        Storage::disk(VehiclePhoto::DISK)->put($photo->path, $contents);
+        MediaDisk::put($photo->path, $contents);
 
         return $this->persist($photo, $contents);
     }
@@ -272,7 +274,7 @@ final class VehiclePhotos
         try {
             $photo->save();
         } catch (Throwable $exception) {
-            Storage::disk(VehiclePhoto::DISK)->delete($photo->path);
+            MediaDisk::delete($photo->path);
 
             throw $exception;
         }

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasImmutablePublicId;
+use App\Support\MediaDisk;
 use Database\Factories\PopupMediaFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -35,7 +36,10 @@ class PopupMedia extends Model
     /** @use HasFactory<PopupMediaFactory> */
     use HasFactory, HasImmutablePublicId;
 
-    public const DISK = 'local';
+    public static function disk(): string
+    {
+        return MediaDisk::name();
+    }
 
     /** Static pictures: JPEG/PNG up to 600 KB (Calltouch limit). */
     public const IMAGE_MAX_KILOBYTES = 600;

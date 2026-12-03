@@ -3,7 +3,7 @@
 namespace App\Stock;
 
 /**
- * auto.ru-style body colour swatches for Stock listings (cabinet wizard).
+ * Canonical auto.ru-style body colour palette (D-135): Stock cabinet, public filters, future feeds.
  *
  * @phpstan-type ColorItem array{id: string, name: string, hex: string, gradient: string|null}
  */
@@ -26,7 +26,7 @@ final class StockColors
             ['id' => 'C49648', 'name' => 'Бежевый', 'hex' => '#F1D9B2', 'gradient' => null],
             ['id' => '22A0F8', 'name' => 'Голубой', 'hex' => '#36A1FF', 'gradient' => null],
             ['id' => 'DEA522', 'name' => 'Золотистый', 'hex' => '#FABE00', 'gradient' => 'linear-gradient(#FFED02, #FD9C00)'],
-            ['id' => '660099', 'name' => 'Бордовый', 'hex' => '#C5172D', 'gradient' => null],
+            ['id' => '660099', 'name' => 'Пурпурный', 'hex' => '#C5172D', 'gradient' => null],
             ['id' => '4A2197', 'name' => 'Фиолетовый', 'hex' => '#9966CC', 'gradient' => null],
             ['id' => 'FFD600', 'name' => 'Жёлтый', 'hex' => '#FDE90F', 'gradient' => null],
             ['id' => 'FF8649', 'name' => 'Оранжевый', 'hex' => '#FF9966', 'gradient' => null],
@@ -46,5 +46,33 @@ final class StockColors
         }
 
         return null;
+    }
+
+    /**
+     * Palette id for an exact swatch hex (case-insensitive). Unmapped colours stay out of filters (D-135).
+     */
+    public static function idByHex(?string $hex): ?string
+    {
+        if ($hex === null || $hex === '') {
+            return null;
+        }
+
+        $normalized = strtoupper(ltrim(trim($hex), '#'));
+
+        foreach (self::all() as $color) {
+            if (strtoupper(ltrim($color['hex'], '#')) === $normalized) {
+                return $color['id'];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function ids(): array
+    {
+        return array_map(fn (array $color): string => $color['id'], self::all());
     }
 }

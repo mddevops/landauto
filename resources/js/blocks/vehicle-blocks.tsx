@@ -87,17 +87,33 @@ export function ColorSwatches({
     );
 }
 
+export function cardAvailability(vehicle: VehicleBinding): string | null {
+    const labels = [
+        ...new Set(
+            vehicle.offers
+                .map((offer) => offer.availability_label)
+                .filter((label): label is string => !!label),
+        ),
+    ];
+
+    return labels[0] ?? null;
+}
+
 export function VehicleCard({
     vehicle,
     showPrice,
     showBenefit,
     showColors,
+    showDescription = true,
+    showAvailability = true,
     button,
 }: {
     vehicle: VehicleBinding;
     showPrice: boolean;
     showBenefit: boolean;
     showColors: boolean;
+    showDescription?: boolean;
+    showAvailability?: boolean;
     button: BlockState;
 }) {
     const sets = vehicle.media.sets;
@@ -105,6 +121,11 @@ export function VehicleCard({
     const set = sets.find((candidate) => candidate.public_id === setId);
     const image = cardImage(vehicle, set ?? sets[0]);
     const cardHref = useVehicleHref()(vehicle.public_id);
+    const availability = showAvailability ? cardAvailability(vehicle) : null;
+    const description =
+        showDescription && vehicle.description?.trim()
+            ? vehicle.description.trim()
+            : null;
 
     return (
         <article className="flex h-full flex-col overflow-hidden rounded-(--lf-radius) border border-neutral-200 bg-white text-neutral-900">
@@ -128,6 +149,11 @@ export function VehicleCard({
                         {vehicleSubtitle(vehicle)}
                     </p>
                 </div>
+                {description ? (
+                    <p className="line-clamp-3 text-sm whitespace-pre-line text-neutral-600">
+                        {description}
+                    </p>
+                ) : null}
                 {showColors && (
                     <ColorSwatches
                         sets={sets}
@@ -147,6 +173,11 @@ export function VehicleCard({
                             </p>
                         )
                     ))}
+                {availability ? (
+                    <p className="text-sm font-medium text-neutral-700">
+                        {availability}
+                    </p>
+                ) : null}
                 {showBenefit && vehicle.benefit_up_to_label && (
                     <p className="text-sm font-medium text-(--lf-secondary)">
                         Выгода до {vehicle.benefit_up_to_label}
@@ -236,6 +267,8 @@ export function VehicleGridBlock({ state }: BlockRendererProps) {
             showPrice={flag(state, 'show_price', true)}
             showBenefit={flag(state, 'show_benefit', true)}
             showColors={flag(state, 'show_colors', true)}
+            showDescription={flag(state, 'show_description', true)}
+            showAvailability={flag(state, 'show_availability', true)}
             button={card.button}
         />
     );
@@ -297,6 +330,12 @@ export function VehicleCardBlock({ state }: BlockRendererProps) {
                         showPrice={flag(state, 'show_price', true)}
                         showBenefit={flag(state, 'show_benefit', true)}
                         showColors={flag(state, 'show_colors', true)}
+                        showDescription={flag(state, 'show_description', true)}
+                        showAvailability={flag(
+                            state,
+                            'show_availability',
+                            true,
+                        )}
                         button={group(state, 'button')}
                     />
                 ) : (

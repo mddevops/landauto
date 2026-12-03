@@ -8,10 +8,10 @@ use App\Http\Requests\Popups\UploadPopupMediaRequest;
 use App\Models\PopupMedia;
 use App\Models\Site;
 use App\Support\DesignerScope;
+use App\Support\MediaDisk;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
@@ -45,13 +45,12 @@ class SitePopupMediaController extends Controller
         $media->height = (int) $height;
         $media->site()->associate($site);
 
-        $disk = Storage::disk(PopupMedia::DISK);
-        $disk->putFileAs(dirname($media->path), $file, basename($media->path));
+        MediaDisk::putFileAs(dirname($media->path), $file, basename($media->path));
 
         try {
             DB::transaction(fn () => $media->save());
         } catch (Throwable $exception) {
-            $disk->delete($media->path);
+            MediaDisk::delete($media->path);
 
             throw $exception;
         }
@@ -65,7 +64,7 @@ class SitePopupMediaController extends Controller
         abort_unless($media->site_id === $site->id, 404);
         Gate::authorize('view', $site);
 
-        return Storage::disk(PopupMedia::DISK)->response(
+        return MediaDisk::response(
             $media->path,
             basename($media->path),
             [
@@ -73,7 +72,7 @@ class SitePopupMediaController extends Controller
                 'X-Content-Type-Options' => 'nosniff',
                 'Cache-Control' => 'private, max-age=31536000, immutable',
             ],
-        );
+        ) ?? abort(404);
     }
 
     /**

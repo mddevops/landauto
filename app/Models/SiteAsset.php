@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\HasImmutablePublicId;
 use App\Support\ImageUpload;
+use App\Support\MediaDisk;
 use Database\Factories\SiteAssetFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -32,9 +33,13 @@ use LogicException;
 #[Hidden(['id', 'site_id', 'path'])]
 class SiteAsset extends Model
 {
-    public const DISK = 'local';
-
     public const MAX_KILOBYTES = ImageUpload::MAX_KILOBYTES;
+
+    /** Customer media disk (ADR-014); prefer MediaDisk helpers for read fallback. */
+    public static function disk(): string
+    {
+        return MediaDisk::name();
+    }
 
     public const MAX_SIDE = ImageUpload::MAX_SIDE;
 

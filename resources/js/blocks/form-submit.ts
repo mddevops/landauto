@@ -1,6 +1,9 @@
 import type { FormSubmitResult, FormValues } from './form';
 
 const fallbackMessage = 'Не удалось отправить заявку. Попробуйте ещё раз.';
+const unavailableMessage =
+    'Форма недоступна. Обновите страницу и попробуйте снова.';
+const throttledMessage = 'Слишком много попыток. Попробуйте позже.';
 
 export type SubmissionContext = {
     page?: string;
@@ -83,29 +86,49 @@ export async function submitForm(
             body: JSON.stringify(payload),
         });
     } catch {
-        return { ok: false, message: fallbackMessage, errors: {} };
+        return {
+            ok: false,
+            message:
+                'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.',
+            errors: {},
+        };
     }
 
     const data = (await response.json().catch(() => ({}))) as {
         message?: unknown;
         errors?: unknown;
     };
-    const message =
-        typeof data.message === 'string' ? data.message : fallbackMessage;
 
     if (response.ok) {
-        return { ok: true, message };
+        return {
+            ok: true,
+            message:
+                typeof data.message === 'string' && data.message !== ''
+                    ? data.message
+                    : 'Заявка отправлена.',
+        };
     }
 
     const errors: Record<string, string> = {};
 
     if (typeof data.errors === 'object' && data.errors !== null) {
         for (const [key, value] of Object.entries(data.errors)) {
-            if (typeof value === 'string') {
+            if (typeof value === 'string' && value !== '') {
                 errors[key] = value;
+            } else if (Array.isArray(value) && typeof value[0] === 'string') {
+                errors[key] = value[0];
             }
         }
     }
+
+    const message =
+        typeof data.message === 'string' && data.message !== ''
+            ? data.message
+            : response.status === 404
+              ? unavailableMessage
+              : response.status === 429
+                ? throttledMessage
+                : fallbackMessage;
 
     return { ok: false, message, errors };
 }

@@ -5,6 +5,7 @@ namespace Tests\Feature\Sites;
 use App\Automotive\StockBindings;
 use App\Enums\SiteSectionType;
 use App\Enums\SiteType;
+use App\Enums\StockAvailability;
 use App\Enums\StockVehicleStatus;
 use App\Enums\WorkspaceRole;
 use App\Models\Catalog\AutoGeneration;
@@ -86,6 +87,61 @@ class SiteStockListingTest extends TestCase
         $this->assertCount(1, $bindings['vehicles']);
         $this->assertSame(80_000_000, $bindings['offers'][$placed->public_id]['price_minor']);
         $this->assertSame(100_000_000, $placed->fresh()->price_minor);
+    }
+
+    public function test_public_stock_bindings_expose_description_and_availability_without_warehouse_fields(): void
+    {
+        $vehicle = $this->ready('public-1', 100_000_000);
+        $vehicle->forceFill([
+            'description' => "Чистый салон.\nОдин владелец.",
+            'availability' => StockAvailability::InStock,
+            'year' => 2021,
+            'mileage_km' => 42_000,
+            'owners_count' => 2,
+            'vin' => 'XW8ZZZ61ZJG000001',
+            'color_name' => 'Белый',
+            'color_swatch_hex' => '#FFFFFF',
+            'trade_in_benefit_minor' => 50_000_00,
+            'direct_benefit_minor' => 30_000_00,
+            'dealership_name' => 'АВРОРА',
+            'key_number' => 'K-12',
+            'parking_place' => 'Ряд 1',
+            'internal_note' => 'Не для сайта',
+            'withdrawn_note' => 'старый текст',
+            'pts_number' => '77 АА 123456',
+            'sts_number' => '99 ББ 654321',
+        ])->save();
+        SiteStockListing::factory()->create([
+            'site_id' => $this->site->id,
+            'stock_vehicle_id' => $vehicle->id,
+        ]);
+
+        $binding = app(StockBindings::class)->forPublication($this->site, SiteSectionType::Used)['vehicles'][0];
+
+        $this->assertSame('stock', $binding['kind']);
+        $this->assertSame("Чистый салон.\nОдин владелец.", $binding['description']);
+        $this->assertSame(2021, $binding['year']);
+        $this->assertSame(42_000, $binding['mileage_km']);
+        $this->assertSame(2, $binding['owners_count']);
+        $this->assertSame('XW8ZZZ61ZJG000001', $binding['vin']);
+        $this->assertSame('FAFBFB', $binding['color']['palette_id']);
+        $this->assertSame(['value' => 'in_stock', 'label' => StockAvailability::InStock->label()], $binding['availability']);
+        $this->assertSame(StockAvailability::InStock->label(), $binding['offers'][0]['availability_label']);
+        $this->assertCount(2, $binding['offers'][0]['benefits']);
+        $this->assertArrayNotHasKey('internal_note', $binding);
+        $this->assertArrayNotHasKey('key_number', $binding);
+        $this->assertArrayNotHasKey('parking_place', $binding);
+        $this->assertArrayNotHasKey('dealership_name', $binding);
+        $this->assertArrayNotHasKey('withdrawn_note', $binding);
+        $this->assertArrayNotHasKey('pts_number', $binding);
+        $this->assertArrayNotHasKey('sts_number', $binding);
+        $encoded = json_encode($binding, JSON_UNESCAPED_UNICODE);
+        $this->assertIsString($encoded);
+        $this->assertStringNotContainsString('Не для сайта', $encoded);
+        $this->assertStringNotContainsString('K-12', $encoded);
+        $this->assertStringNotContainsString('Ряд 1', $encoded);
+        $this->assertStringNotContainsString('АВРОРА', $encoded);
+        $this->assertStringNotContainsString('77 АА 123456', $encoded);
     }
 
     public function test_owner_adds_a_ready_car_and_a_site_price_does_not_change_stock(): void

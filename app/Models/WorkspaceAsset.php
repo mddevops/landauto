@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasImmutablePublicId;
+use App\Support\MediaDisk;
 use Database\Factories\WorkspaceAssetFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -33,10 +34,13 @@ use LogicException;
 #[Hidden(['id', 'workspace_id', 'path'])]
 class WorkspaceAsset extends Model
 {
-    public const DISK = SiteAsset::DISK;
-
     /** @use HasFactory<WorkspaceAssetFactory> */
     use HasFactory, HasImmutablePublicId;
+
+    public static function disk(): string
+    {
+        return MediaDisk::name();
+    }
 
     /**
      * @return array<string, string>

@@ -1316,7 +1316,7 @@ Use primary relational database search/filtering until scale proves the need for
 
 ## D-072 — No Object Storage Provider Selected Yet
 
-**Status:** OPEN
+**Status:** SUPERSEDED by D-076 / ADR-014 (Beget S3-compatible accepted 2026-12-03)
 
 ### Decision
 
@@ -1324,7 +1324,7 @@ Storage abstraction should remain provider-neutral until production infrastructu
 
 ### Tracked By
 
-Provider selection is tracked by D-076 (ADR_REQUIRED), resolved by BACKLOG `X-003 — ADR: Object Storage Provider`.
+Provider selection is tracked by D-076, resolved by BACKLOG `X-003 — ADR: Object Storage Provider` → ADR-014.
 
 ---
 
@@ -1402,17 +1402,19 @@ BACKLOG `X-010 — ADR: Media Ownership and Asset Versioning` (together with D-0
 
 ## D-076 — Object Storage Provider
 
-**Status:** ADR_REQUIRED
+**Status:** APPROVED — ADR-014: Beget S3-compatible object storage for customer-upload media; path-style; env credentials; controller delivery; read-fallback for legacy local files (no mandatory bulk migrate in X-051). CDN / public bucket ACLs remain open.
 
-### Decision Needed
+### Decision
 
-Select production storage/CDN strategy.
+- Production/staging customer media (Site / Workspace assets, Stock photos, Popup media) use Beget Object Storage via Laravel `s3` disk (`AWS_*`, `AWS_USE_PATH_STYLE_ENDPOINT=true`, endpoint `s3.ru1.storage.beget.cloud`).
+- Media disk selected by dedicated env (e.g. `LANDFLOW_MEDIA_DISK=local|s3`); default `local` for dev/tests.
+- Secrets stay in env only. Serving stays through Landflow controllers; bucket is not made world-readable in X-051.
+- New uploads → configured media disk; reads fall back to `local` if the object is missing on that disk.
+- Quotas keep using stored byte metadata (X-017). Platform catalog / Series Media disks are out of X-051 scope.
 
-Examples could include an S3-compatible provider or another object store.
+### Resolved By
 
-### Not Blocking
-
-Early local development.
+Owner acceptance 2026-12-03 (Beget credentials in env; «будем использовать»). ADR-014. Implementation: X-051.
 
 ---
 
@@ -2106,7 +2108,7 @@ Owner instruction in the Phase 8 autopilot (2026-10-06); P8-005.
 - `WorkspaceAsset` (`workspace_assets`) is the shared source library of a Workspace with the same immutable file semantics as `SiteAsset` (server-generated private path, shared `ImageUpload` validation, replacement = new upload). Managed in «Медиатека» with the new `manage_workspace_assets` permission (Owner only by default).
 - «Копировать на сайт» creates a new immutable `SiteAsset` with its own file copy; it requires `manage_workspace_assets` + destination Site access + `manage_assets`. No browser-supplied paths.
 - Sites and Published Versions never reference Workspace Assets; deleting a Workspace Asset never touches SiteAsset copies or their files.
-- D-076 (object storage) stays open; storage quota (X-017) must count both asset kinds.
+- D-076 (object storage) APPROVED via ADR-014; storage quota (X-017) must count both asset kinds regardless of disk.
 
 ### Resolved By
 
@@ -2497,29 +2499,86 @@ Owner correction 2026-11-21.
 
 ## D-135 — Public Vehicle Listing Filters MVP
 
-**Status:** OPEN (proposed 2026-12-02; approve in X-048)
+**Status:** APPROVED (owner 2026-12-03; X-048)
 
 ### Context
 
 Dealer-site audit: multi-page Catalog / Used / Specials listings only narrow by URL hierarchy (mark → model). Public faceted filters are required before calling Sites “dealer complete”, without waiting for Phase 11 feed/VIN or billing.
 
-### Proposed decision
+### Decision
 
 - Filters are query-string driven on listing pages only (index / mark / model as the section already defines); card pages stay unfiltered.
-- MVP fields:
-  - Catalog: price range, year range.
-  - Used / Specials: price range, year, availability, body name, transmission, drive; mileage range on Used only.
-- Mark / model stay in the URL; not duplicated as free-text filters in MVP.
+- Mark / model stay in the URL; not duplicated as free-text filters.
 - Draft preview and published snapshot both honour the same filter contract; published Sites filter snapshot data only.
-- Out of MVP: map search, saved searches, CRM exposition/channel, arbitrary sort modes.
+- A Catalog vehicle matches if **any** of its offers matches the tech/price filters.
+- Stock vehicles without a linked modification may omit tech filters they cannot satisfy.
 
-### Blocks
+#### Shared filters (Catalog, Новые, С пробегом)
 
-`X-049` until this entry is APPROVED (or revised) by X-048.
+Страна (`auto_marks.country`); цена от–до; наличие (`in_stock` / `in_transit` / `on_order`); кузов; КПП; привод; тип двигателя; объём двигателя; мощность л.с. от–до; разгон 0–100 с от–до; расход до л/100 км (смешанный); количество мест; клиренс от мм; багажник от л; **цвет по канонической палитре** (ниже).
+
+#### Section-specific
+
+- Catalog: год поколения от–до (`year_from` / `year_to`).
+- Новые: год выпуска; руль.
+- С пробегом: год выпуска; пробег от–до; руль; количество владельцев.
+
+#### Colour palette (Stock, filters, future auto.ru feeds)
+
+Stable auto.ru-style ids. Filter and feeds match the **palette id**, never the marketing colour name.
+
+| id | Name | Hex / swatch |
+|---|---|---|
+| `040001` | Чёрный | `#000000` |
+| `CACECB` | Серебристый | gradient `#F0F0F0`→`#C1C1C1` |
+| `FAFBFB` | Белый | `#FFFFFF` |
+| `97948F` | Серый | `#9C9999` |
+| `0000CC` | Синий | `#334DFF` |
+| `EE1D19` | Красный | `#FC4829` |
+| `007F00` | Зелёный | `#35BA2B` |
+| `200204` | Коричневый | `#926547` |
+| `C49648` | Бежевый | `#F1D9B2` |
+| `22A0F8` | Голубой | `#36A1FF` |
+| `DEA522` | Золотистый | gradient `#FFED02`→`#FD9C00` |
+| `660099` | Пурпурный | `#C5172D` (was labelled «Бордовый» in cabinet; renamed to auto.ru name) |
+| `4A2197` | Фиолетовый | `#9966CC` |
+| `FFD600` | Жёлтый | `#FDE90F` |
+| `FF8649` | Оранжевый | `#FF9966` |
+| `FFC0CB` | Розовый | `#FFC0CB` |
+
+Display / marketing names (e.g. «Агатовый рубин») may sit beside the palette choice for humans; they do not create new filter buckets. Stock cabinet stores palette id + swatch; Catalog colour rows that need feed/filter parity must carry the same palette id (implementation in X-049 / follow-ups — media-set-only colours without a palette id are out of filter until mapped).
+
+Seats / clearance / trunk come from catalog characteristic TEXT values and must be parsed to numbers for range filters (ADR-010 note).
+
+#### Out of MVP
+
+Map search; saved searches; CRM exposition/channel; arbitrary sort modes; РРЦ / trade-in as filters; options; internal warehouse fields.
 
 ### Resolved By
 
-Pending X-048.
+Owner confirmation 2026-12-03 (filter audit + fixed colour list). Task: X-048.
+
+---
+
+## D-136 — Full Public Vehicle Binding for Blocks
+
+**Status:** APPROVED (owner 2026-12-03)
+
+### Context
+
+Dealer Sites have three public vehicle shapes (Catalog family, Stock new, Stock used). Future official/custom Blocks must be able to pick any public fact (год, пробег, наличие, цвет…) without waiting for a new DTO per block.
+
+### Decision
+
+- Public `VehicleBinding` returns **all safe card fields** available for that vehicle kind.
+- Blocks (and their schemas) choose what to show; the binding does not pre-trim for today’s UI.
+- `kind`: `catalog` | `stock`. Stock adds concrete-unit fields (year, mileage, owners, VIN, steering, colour + palette id, flags, benefits, media links, selected options, …).
+- Never expose warehouse CRM: `internal_note`, key, parking, dealership free-text, withdrawal fields, PTS/STS numbers, internal stock ids.
+- Listing `filter` facts remain for faceted query filters; binding is the source for card/detail Blocks.
+
+### Resolved By
+
+Owner confirmation 2026-12-03. Follow-up to X-050.
 
 ---
 

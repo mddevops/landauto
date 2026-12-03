@@ -34,7 +34,7 @@ class WorkspaceAssetsTest extends TestCase
     {
         parent::setUp();
 
-        Storage::fake(WorkspaceAsset::DISK);
+        Storage::fake(WorkspaceAsset::disk());
         // Uploads need a storage allowance (X-017); a Workspace without a Plan has none.
         $this->workspace = Workspace::factory()->create(['plan_id' => app(DefaultWorkspacePlan::class)->resolve()->id]);
         $this->owner = User::factory()->create();
@@ -52,7 +52,7 @@ class WorkspaceAssetsTest extends TestCase
         $asset = WorkspaceAsset::query()->sole();
         $this->assertSame("workspace-assets/{$this->workspace->public_id}/{$asset->public_id}.png", $asset->path);
         $this->assertSame(['image/png', 320, 200, $this->workspace->id], [$asset->mime_type, $asset->width, $asset->height, $asset->workspace_id]);
-        Storage::disk(WorkspaceAsset::DISK)->assertExists($asset->path);
+        Storage::disk(WorkspaceAsset::disk())->assertExists($asset->path);
 
         $this->as($this->owner)
             ->get(route('workspace.assets.index'))
@@ -86,7 +86,7 @@ class WorkspaceAssetsTest extends TestCase
             ->assertSessionHasErrors('file');
 
         $this->assertSame(0, WorkspaceAsset::query()->count());
-        $this->assertSame([], Storage::disk(WorkspaceAsset::DISK)->allFiles());
+        $this->assertSame([], Storage::disk(WorkspaceAsset::disk())->allFiles());
     }
 
     public function test_members_without_the_media_permission_are_denied(): void
@@ -126,7 +126,7 @@ class WorkspaceAssetsTest extends TestCase
         $this->as($this->owner)->post(route('workspace.assets.copy', $asset->public_id), ['site' => $otherSite->public_id])->assertSessionHasErrors('site');
 
         $this->assertSame(0, SiteAsset::query()->count());
-        Storage::disk(WorkspaceAsset::DISK)->assertExists($asset->path);
+        Storage::disk(WorkspaceAsset::disk())->assertExists($asset->path);
     }
 
     public function test_copy_creates_an_independent_site_asset_that_survives_library_deletion(): void
@@ -142,7 +142,7 @@ class WorkspaceAssetsTest extends TestCase
         $this->assertNotSame($asset->public_id, $copy->public_id);
         $this->assertSame("site-assets/{$this->site->public_id}/{$copy->public_id}.png", $copy->path);
         $this->assertSame([$asset->original_name, $asset->mime_type, $asset->size_bytes, $asset->width, $asset->height], [$copy->original_name, $copy->mime_type, $copy->size_bytes, $copy->width, $copy->height]);
-        $disk = Storage::disk(WorkspaceAsset::DISK);
+        $disk = Storage::disk(WorkspaceAsset::disk());
         $this->assertSame($disk->get($asset->path), $disk->get($copy->path));
 
         $this->as($this->owner)->delete(route('workspace.assets.destroy', $asset->public_id))->assertSessionHasNoErrors();
