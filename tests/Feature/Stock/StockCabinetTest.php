@@ -91,7 +91,12 @@ class StockCabinetTest extends TestCase
                 ->where('vehicle.public_id', $vehicle->public_id)
                 ->where('vehicle.condition', StockCondition::Used->value)
                 ->where('vehicle.owners_count', 1)
-                ->has('vehicle.specs'));
+                ->where('condition', StockCondition::Used->value)
+                ->has('vehicle.specs')
+                ->has('form')
+                ->has('options')
+                ->has('option_groups')
+                ->has('status_options'));
 
         $this->as($this->owner)
             ->patch(route('workspace.stock.update', $vehicle), [
@@ -127,6 +132,28 @@ class StockCabinetTest extends TestCase
             ->post(route('workspace.stock.restore', $vehicle))
             ->assertRedirect(route('workspace.stock.show', $vehicle));
         $this->assertSame(StockVehicleStatus::Ready, $vehicle->fresh()->status);
+    }
+
+    public function test_update_can_replace_selected_options(): void
+    {
+        $vehicle = StockVehicle::factory()->for($this->workspace)->forSeries($this->series)->ready()->create([
+            'color_name' => 'Белый',
+            'year' => 2021,
+            'selected_options' => ['ABS'],
+        ]);
+
+        $this->as($this->owner)
+            ->patch(route('workspace.stock.update', $vehicle), [
+                'year' => 2021,
+                'color_name' => 'Белый',
+                'availability' => StockAvailability::InStock->value,
+                'status' => StockVehicleStatus::Ready->value,
+                'options' => ['Bluetooth'],
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+
+        $this->assertSame(['Bluetooth'], $vehicle->fresh()->selected_options);
     }
 
     public function test_foreign_stock_vehicle_is_not_found(): void

@@ -69,6 +69,26 @@ final class StockColors
     }
 
     /**
+     * Palette id by Russian colour name (case-insensitive). Used when hydrating Stock edit forms.
+     */
+    public static function idByName(?string $name): ?string
+    {
+        if ($name === null || trim($name) === '') {
+            return null;
+        }
+
+        $normalized = mb_strtolower(trim($name));
+
+        foreach (self::all() as $color) {
+            if (mb_strtolower($color['name']) === $normalized) {
+                return $color['id'];
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * @return list<string>
      */
     public static function ids(): array

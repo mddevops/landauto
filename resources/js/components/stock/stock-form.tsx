@@ -1,5 +1,5 @@
-import { Link, useForm } from '@inertiajs/react';
-import { Car, ListChecks } from 'lucide-react';
+import { Link, router, useForm } from '@inertiajs/react';
+import { Archive, ArchiveRestore, Car, ListChecks } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -16,8 +16,10 @@ import {
     type OptionGroup,
 } from '@/components/stock/stock-options-sheet';
 import {
+    STOCK_PHOTO_MAX_FILES_SHOW,
     STOCK_PHOTO_MAX_FILES_WIZARD,
     StockPhotoUpload,
+    StockSavedPhotoGrid,
 } from '@/components/stock/stock-photo-upload';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -26,7 +28,12 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
+import {
+    archive as archiveRoute,
+    restore as restoreRoute,
+} from '@/routes/workspace/stock';
 import * as catalogRoutes from '@/routes/workspace/stock/catalog';
+import * as photoRoutes from '@/routes/workspace/stock/photos';
 import type {
     CatalogMark,
     CatalogModel,
@@ -113,6 +120,22 @@ type FormData = {
     panorama_url: string;
     photos_later: boolean;
     uploads: File[];
+    status: string;
+};
+
+type SavedPhoto = {
+    public_id: string;
+    url: string;
+    original_name: string;
+};
+
+export type StockFormEdit = {
+    publicId: string;
+    title: string;
+    status: string;
+    statusOptions: Choice[];
+    photos: SavedPhoto[];
+    initial: Partial<FormData> & Record<string, unknown>;
 };
 
 const OWNERS: Choice[] = [
@@ -230,7 +253,44 @@ function emptyForm(condition: Condition): FormData {
         panorama_url: '',
         photos_later: false,
         uploads: [],
+        status: 'ready',
     };
+}
+
+function mergeEditForm(
+    condition: Condition,
+    initial: StockFormEdit['initial'],
+): FormData {
+    const base = emptyForm(condition);
+    const next: FormData = { ...base };
+
+    for (const key of Object.keys(base) as (keyof FormData)[]) {
+        if (
+            key === 'uploads' ||
+            key === 'photos_later' ||
+            key === 'condition'
+        ) {
+            continue;
+        }
+
+        if (
+            key in initial &&
+            initial[key] !== undefined &&
+            initial[key] !== null
+        ) {
+            (next as Record<string, unknown>)[key] = initial[key];
+        }
+    }
+
+    next.photos_later = false;
+    next.uploads = [];
+    next.condition = condition;
+    next.status =
+        typeof initial.status === 'string' && initial.status !== ''
+            ? initial.status
+            : 'ready';
+
+    return next;
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -276,17 +336,22 @@ export function StockForm({
     dealerships,
     action,
     cancelHref,
+    edit,
 }: {
     condition: Condition;
     options: StockFormOptions;
     optionGroups: OptionGroup[];
     dealerships: string[];
-    action: RouteDefinition<'post'>;
+    action: RouteDefinition<'post'> | RouteDefinition<'patch'>;
     cancelHref: string;
+    edit?: StockFormEdit;
 }) {
     const id = useId();
     const isUsed = condition === 'used';
-    const form = useForm<FormData>(emptyForm(condition));
+    const isEdit = edit !== undefined;
+    const form = useForm<FormData>(
+        edit ? mergeEditForm(condition, edit.initial) : emptyForm(condition),
+    );
     const [tab, setTab] = useState<TabId>('stock');
     const [clientErrors, setClientErrors] = useState<Record<string, string>>(
         {},
@@ -301,6 +366,9 @@ export function StockForm({
         marks: true,
     });
     const [optionsOpen, setOptionsOpen] = useState(false);
+    const [uploadResetKey, setUploadResetKey] = useState(0);
+    const [pendingUploads, setPendingUploads] = useState<File[]>([]);
+    const [photoUploading, setPhotoUploading] = useState(false);
     const requestToken = useRef<Record<string, number>>({});
 
     const setError = (key: string, message?: string) =>
@@ -358,6 +426,61 @@ export function StockForm({
             alive = false;
         };
     }, []);
+
+    // Edit: hydrate catalog cascade lists without clearing the saved selection.
+    useEffect(() => {
+        if (!edit) {
+            return;
+        }
+
+        const { mark, model, year, series, equipment } = form.data;
+
+        if (mark) {
+            void load<{ items: CatalogModel[] }>(
+                'models',
+                catalogRoutes.models.url({ query: { mark } }),
+                (payload) => setModels(payload?.items ?? []),
+            );
+        }
+
+        if (mark && model) {
+            void load<{ items: number[] }>(
+                'years',
+                catalogRoutes.years.url({ query: { mark, model } }),
+                (payload) => setYears(payload?.items ?? []),
+            );
+        }
+
+        if (mark && model && year) {
+            void load<{ items: BodyItem[] }>(
+                'bodies',
+                catalogRoutes.bodies.url({
+                    query: { mark, model, year },
+                }),
+                (payload) => setBodies(payload?.items ?? []),
+            );
+        }
+
+        if (series) {
+            void load<{ trims: Trim[] }>(
+                'series',
+                catalogRoutes.series.url({ query: { series } }),
+                (payload) => setTrims(payload?.trims ?? []),
+            );
+        }
+
+        if (series && equipment) {
+            void load<{ items: OptionSection[] }>(
+                'options',
+                catalogRoutes.options.url({
+                    query: { series, equipment },
+                }),
+                (payload) => setOptionSections(payload?.items ?? []),
+            );
+        }
+        // Intentionally once per vehicle; form.data is the edit initial snapshot.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [edit?.publicId]);
 
     const patch = (values: Partial<FormData>) => {
         const keys = Object.keys(values);
@@ -680,21 +803,35 @@ export function StockForm({
         }
 
         form.transform((data) => {
-            const { mark, model, generation, ...rest } = data;
+            const {
+                mark,
+                model,
+                generation,
+                uploads,
+                photos_later,
+                status,
+                ...rest
+            } = data;
             void mark;
             void model;
             void generation;
 
-            const payload: Record<string, unknown> = { ...rest };
+            const payload: Record<string, unknown> = isEdit
+                ? { ...rest, status }
+                : { ...rest, uploads, photos_later };
 
             for (const key of BOOLEAN_KEYS) {
+                if (isEdit && key === 'photos_later') {
+                    continue;
+                }
+
                 payload[key] = data[key] ? 1 : 0;
             }
 
             return payload as unknown as FormData;
         });
         form.submit(action, {
-            forceFormData: true,
+            forceFormData: !isEdit,
             onError: (serverErrors) => {
                 const first = Object.keys(serverErrors)[0] ?? '';
 
@@ -707,6 +844,27 @@ export function StockForm({
                 );
             },
         });
+    };
+
+    const uploadPendingPhotos = () => {
+        if (!edit || pendingUploads.length === 0) {
+            return;
+        }
+
+        setPhotoUploading(true);
+        router.post(
+            photoRoutes.store.url(edit.publicId),
+            { uploads: pendingUploads },
+            {
+                forceFormData: true,
+                preserveScroll: true,
+                onFinish: () => setPhotoUploading(false),
+                onSuccess: () => {
+                    setPendingUploads([]);
+                    setUploadResetKey((key) => key + 1);
+                },
+            },
+        );
     };
 
     const colorOptions = STOCK_COLORS.map<StockOption>((color) => ({
@@ -730,11 +888,14 @@ export function StockForm({
                   : !MEDIA_ERROR.test(key) && !STOCK_ERROR.test(key),
         );
 
-    const carTitle = markName
-        ? `${markName} ${modelName ?? ''}`.trim()
-        : isUsed
-          ? 'Автомобиль с пробегом'
-          : 'Новый автомобиль';
+    const carTitle =
+        edit?.title ||
+        (markName
+            ? `${markName} ${modelName ?? ''}`.trim()
+            : isUsed
+              ? 'Автомобиль с пробегом'
+              : 'Новый автомобиль');
+    const catalogLocked = isEdit;
 
     return (
         <form onSubmit={submit} className="flex min-w-0 flex-1 flex-col">
@@ -750,15 +911,44 @@ export function StockForm({
                             </h1>
                             <p className="truncate text-sm text-muted-foreground">
                                 {summary ||
-                                    'Выберите марку, модель и модификацию'}
+                                    (isEdit
+                                        ? 'Редактирование автомобиля на складе'
+                                        : 'Выберите марку, модель и модификацию')}
                             </p>
                         </div>
                     </div>
-                    <p className="text-lg font-semibold">
-                        {form.data.price
-                            ? `${form.data.price.replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} ₽`
-                            : ''}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                        {edit &&
+                            (form.data.status === 'archived' ? (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() =>
+                                        router.post(restoreRoute(edit.publicId))
+                                    }
+                                >
+                                    <ArchiveRestore className="size-4" />
+                                    Восстановить
+                                </Button>
+                            ) : (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() =>
+                                        router.post(archiveRoute(edit.publicId))
+                                    }
+                                >
+                                    <Archive className="size-4" />В архив
+                                </Button>
+                            ))}
+                        <p className="text-lg font-semibold">
+                            {form.data.price
+                                ? `${form.data.price.replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} ₽`
+                                : ''}
+                        </p>
+                    </div>
                 </div>
 
                 <Tabs
@@ -788,6 +978,19 @@ export function StockForm({
 
                     <TabsContent value="stock" className="mt-4">
                         <div className="grid max-w-4xl gap-x-6 gap-y-4 sm:grid-cols-2">
+                            {edit && (
+                                <StockSelect
+                                    id={`${id}-status`}
+                                    label="Статус публикации"
+                                    required
+                                    value={form.data.status}
+                                    options={edit.statusOptions}
+                                    onChange={(value) =>
+                                        patch({ status: value })
+                                    }
+                                    error={err('status')}
+                                />
+                            )}
                             <StockSelect
                                 id={`${id}-availability`}
                                 label="Наличие"
@@ -1153,6 +1356,7 @@ export function StockForm({
                                         value={form.data.mark}
                                         options={markOptions}
                                         onChange={pickMark}
+                                        disabled={catalogLocked}
                                         loading={busy.marks}
                                         searchPlaceholder="Поиск марки"
                                         error={err('mark')}
@@ -1168,7 +1372,9 @@ export function StockForm({
                                             hint: model.years ?? undefined,
                                         }))}
                                         onChange={pickModel}
-                                        disabled={!form.data.mark}
+                                        disabled={
+                                            catalogLocked || !form.data.mark
+                                        }
                                         loading={busy.models}
                                         searchPlaceholder="Поиск модели"
                                         error={err('model')}
@@ -1190,7 +1396,10 @@ export function StockForm({
                                                 label: String(year),
                                             }))}
                                             onChange={pickYear}
-                                            disabled={!form.data.model}
+                                            disabled={
+                                                catalogLocked ||
+                                                !form.data.model
+                                            }
                                             loading={busy.years}
                                             searchable={false}
                                             error={err('year')}
@@ -1229,7 +1438,9 @@ export function StockForm({
                                         value={form.data.generation}
                                         options={generationOptions}
                                         onChange={(key) => pickGeneration(key)}
-                                        disabled={!form.data.year}
+                                        disabled={
+                                            catalogLocked || !form.data.year
+                                        }
                                         loading={busy.bodies}
                                         searchable={false}
                                         error={err('series')}
@@ -1249,7 +1460,10 @@ export function StockForm({
                                                 )?.label ?? '',
                                             )
                                         }
-                                        disabled={!form.data.generation}
+                                        disabled={
+                                            catalogLocked ||
+                                            !form.data.generation
+                                        }
                                         searchable={false}
                                     />
                                 </div>
@@ -1623,19 +1837,74 @@ export function StockForm({
                     <TabsContent value="media" className="mt-4 space-y-5">
                         <Section title="Фото">
                             <div className="space-y-4">
-                                <StockPhotoUpload
-                                    maxFiles={STOCK_PHOTO_MAX_FILES_WIZARD}
-                                    onChange={(uploads) => patch({ uploads })}
-                                />
-                                <InputError message={err('uploads')} />
-                                <CheckRow
-                                    id={`${id}-later`}
-                                    label="Загрузить фото позже (сохранить как черновик)"
-                                    checked={form.data.photos_later}
-                                    onChange={(value) =>
-                                        patch({ photos_later: value })
-                                    }
-                                />
+                                {edit && (
+                                    <StockSavedPhotoGrid
+                                        photos={edit.photos}
+                                        onReorder={(orderedIds) =>
+                                            router.put(
+                                                photoRoutes.reorder.url(
+                                                    edit.publicId,
+                                                ),
+                                                { photos: orderedIds },
+                                                { preserveScroll: true },
+                                            )
+                                        }
+                                        onRemove={(photoId) =>
+                                            router.delete(
+                                                photoRoutes.destroy.url({
+                                                    vehicle: edit.publicId,
+                                                    photo: photoId,
+                                                }),
+                                                { preserveScroll: true },
+                                            )
+                                        }
+                                    />
+                                )}
+                                {isEdit ? (
+                                    <>
+                                        <StockPhotoUpload
+                                            maxFiles={
+                                                STOCK_PHOTO_MAX_FILES_SHOW
+                                            }
+                                            resetKey={uploadResetKey}
+                                            onChange={setPendingUploads}
+                                        />
+                                        <InputError message={err('uploads')} />
+                                        <Button
+                                            type="button"
+                                            disabled={
+                                                pendingUploads.length === 0 ||
+                                                photoUploading
+                                            }
+                                            onClick={uploadPendingPhotos}
+                                        >
+                                            {photoUploading && (
+                                                <Spinner className="size-4" />
+                                            )}
+                                            Загрузить фото
+                                        </Button>
+                                    </>
+                                ) : (
+                                    <>
+                                        <StockPhotoUpload
+                                            maxFiles={
+                                                STOCK_PHOTO_MAX_FILES_WIZARD
+                                            }
+                                            onChange={(uploads) =>
+                                                patch({ uploads })
+                                            }
+                                        />
+                                        <InputError message={err('uploads')} />
+                                        <CheckRow
+                                            id={`${id}-later`}
+                                            label="Загрузить фото позже (сохранить как черновик)"
+                                            checked={form.data.photos_later}
+                                            onChange={(value) =>
+                                                patch({ photos_later: value })
+                                            }
+                                        />
+                                    </>
+                                )}
                             </div>
                         </Section>
                         <Section title="Видео и панорама">

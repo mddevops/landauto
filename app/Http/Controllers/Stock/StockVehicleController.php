@@ -127,18 +127,22 @@ class StockVehicleController extends Controller
 
         return Inertia::render('workspaces/stock/show', [
             'vehicle' => $this->presenter->detail($vehicle),
+            'form' => $this->presenter->formValues($vehicle),
+            'condition' => $vehicle->condition->value,
+            'option_groups' => StockOptionDictionary::groups(),
+            'dealerships' => $workspace->stockVehicles()
+                ->whereNotNull('dealership_name')
+                ->distinct()
+                ->orderBy('dealership_name')
+                ->limit(50)
+                ->pluck('dealership_name')
+                ->values()
+                ->all(),
+            'options' => $this->formOptions(),
             'status_options' => array_map(fn (StockVehicleStatus $value): array => [
                 'value' => $value->value,
                 'label' => $value->label(),
             ], StockVehicleStatus::cases()),
-            'availability_options' => array_map(fn (StockAvailability $value): array => [
-                'value' => $value->value,
-                'label' => $value->label(),
-            ], StockAvailability::cases()),
-            'withdrawal_reasons' => array_map(fn (StockWithdrawalReason $value): array => [
-                'value' => $value->value,
-                'label' => $value->label(),
-            ], StockWithdrawalReason::cases()),
         ]);
     }
 
@@ -198,28 +202,36 @@ class StockVehicleController extends Controller
                 ->pluck('dealership_name')
                 ->values()
                 ->all(),
-            'options' => [
-                'availabilities' => array_map(fn (StockAvailability $value): array => [
-                    'value' => $value->value,
-                    'label' => $value->label(),
-                ], StockAvailability::cases()),
-                'steerings' => array_map(fn (StockSteering $value): array => [
-                    'value' => $value->value,
-                    'label' => $value->label(),
-                ], StockSteering::cases()),
-                'condition_grades' => array_map(fn (StockConditionGrade $value): array => [
-                    'value' => $value->value,
-                    'label' => $value->label(),
-                ], StockConditionGrade::cases()),
-                'pts_types' => array_map(fn (StockPtsDocumentType $value): array => [
-                    'value' => $value->value,
-                    'label' => $value->label(),
-                ], StockPtsDocumentType::cases()),
-                'withdrawal_reasons' => array_map(fn (StockWithdrawalReason $value): array => [
-                    'value' => $value->value,
-                    'label' => $value->label(),
-                ], StockWithdrawalReason::cases()),
-            ],
+            'options' => $this->formOptions(),
         ]);
+    }
+
+    /**
+     * @return array<string, list<array{value: string, label: string}>>
+     */
+    private function formOptions(): array
+    {
+        return [
+            'availabilities' => array_map(fn (StockAvailability $value): array => [
+                'value' => $value->value,
+                'label' => $value->label(),
+            ], StockAvailability::cases()),
+            'steerings' => array_map(fn (StockSteering $value): array => [
+                'value' => $value->value,
+                'label' => $value->label(),
+            ], StockSteering::cases()),
+            'condition_grades' => array_map(fn (StockConditionGrade $value): array => [
+                'value' => $value->value,
+                'label' => $value->label(),
+            ], StockConditionGrade::cases()),
+            'pts_types' => array_map(fn (StockPtsDocumentType $value): array => [
+                'value' => $value->value,
+                'label' => $value->label(),
+            ], StockPtsDocumentType::cases()),
+            'withdrawal_reasons' => array_map(fn (StockWithdrawalReason $value): array => [
+                'value' => $value->value,
+                'label' => $value->label(),
+            ], StockWithdrawalReason::cases()),
+        ];
     }
 }

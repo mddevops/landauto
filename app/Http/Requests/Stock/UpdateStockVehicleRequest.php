@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Stock;
 
+use App\Catalog\AutoCatalog;
 use App\Enums\StockAvailability;
 use App\Enums\StockCondition;
 use App\Enums\StockPtsDocumentType;
@@ -59,7 +60,9 @@ class UpdateStockVehicleRequest extends FormRequest
             'on_warranty' => ['nullable', 'boolean'],
             'not_customs_cleared' => ['nullable', 'boolean'],
             'description' => ['nullable', 'string', 'max:5000'],
+            'equipment' => ['nullable', 'string', 'max:64'],
             ...StockListingFields::rules(),
+            ...StockListingFields::catalogRules(),
         ];
     }
 
@@ -121,6 +124,27 @@ class UpdateStockVehicleRequest extends FormRequest
 
             StockListingFields::validateWarehouse($validator, $this);
 
+            if ($this->has('modification') || $this->has('equipment') || $this->has('options')) {
+                $catalog = app(AutoCatalog::class);
+                $series = $catalog->series($vehicle->catalog_series_ref);
+                $equipment = trim($this->string('equipment')->toString());
+
+                if ($series === null) {
+                    $validator->errors()->add('modification', 'Каталожная серия автомобиля недоступна.');
+                } else {
+                    if ($equipment !== '' && $catalog->equipment($series, $equipment) === null) {
+                        $validator->errors()->add('equipment', 'Выберите комплектацию этого кузова.');
+                    } else {
+                        StockListingFields::validateCatalog(
+                            $validator,
+                            $this,
+                            $series,
+                            $equipment === '' ? null : $equipment,
+                        );
+                    }
+                }
+            }
+
             $price = $this->money($this->input('price'));
 
             if ($price === false) {
@@ -169,13 +193,62 @@ class UpdateStockVehicleRequest extends FormRequest
             'inner_id' => $innerId === '' ? null : $innerId,
             'status' => StockVehicleStatus::from($this->string('status')->toString()),
             'pts_document_type' => StockPtsDocumentType::tryFrom($this->string('pts_document_type')->toString()),
-            'purchased_year' => $this->filled('purchased_year') ? $this->integer('purchased_year') : null,
-            'purchased_month' => $this->filled('purchased_month') ? $this->integer('purchased_month') : null,
             'on_warranty' => $this->boolean('on_warranty'),
             'not_customs_cleared' => $this->boolean('not_customs_cleared'),
             'description' => $this->nullableString('description'),
             ...StockListingFields::values($this),
+            ...$this->catalogPayload(),
+            ...$this->purchasePayload(),
         ];
+    }
+
+    /**
+     * Purchase date fields only when the form still sends them (legacy edit / future UI).
+     *
+     * @return array<string, mixed>
+     */
+    private function purchasePayload(): array
+    {
+        $values = [];
+
+        if ($this->has('purchased_year')) {
+            $values['purchased_year'] = $this->filled('purchased_year')
+                ? $this->integer('purchased_year')
+                : null;
+        }
+
+        if ($this->has('purchased_month')) {
+            $values['purchased_month'] = $this->filled('purchased_month')
+                ? $this->integer('purchased_month')
+                : null;
+        }
+
+        return $values;
+    }
+
+    /**
+     * Modification, equipment and selected options when the edit form sends them.
+     *
+     * @return array<string, mixed>
+     */
+    private function catalogPayload(): array
+    {
+        $values = [];
+
+        if ($this->has('modification')) {
+            $values['catalog_modification_ref'] = $this->nullableString('modification');
+        }
+
+        if ($this->has('equipment')) {
+            $values['catalog_equipment_ref'] = $this->nullableString('equipment');
+        }
+
+        if ($this->has('options')) {
+            $options = StockListingFields::options($this);
+            $values['selected_options'] = $options === [] ? null : $options;
+        }
+
+        return $values;
     }
 
     public function stockVehicle(): StockVehicle

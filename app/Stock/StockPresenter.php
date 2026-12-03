@@ -60,6 +60,80 @@ final class StockPresenter
     }
 
     /**
+     * Cascading catalog keys + editable field values for the shared StockForm (edit mode).
+     *
+     * @return array<string, mixed>
+     */
+    public function formValues(StockVehicle $vehicle): array
+    {
+        $series = $this->catalog->series($vehicle->catalog_series_ref);
+        $markUrl = '';
+        $modelUrl = '';
+        $generationKey = '';
+
+        if ($series !== null) {
+            $model = $series->generation->model;
+            $markUrl = $model->mark->url;
+            $modelUrl = $model->url;
+            $generationKey = (string) $series->generation->external_id;
+        }
+
+        $matchedColor = StockColors::idByHex($vehicle->color_swatch_hex)
+            ?? StockColors::idByName($vehicle->color_name);
+
+        return [
+            'mark' => $markUrl,
+            'model' => $modelUrl,
+            'generation' => $generationKey,
+            'series' => $vehicle->catalog_series_ref,
+            'modification' => $vehicle->catalog_modification_ref ?? '',
+            'equipment' => $vehicle->catalog_equipment_ref ?? '',
+            'year' => (string) $vehicle->year,
+            'body_name' => $vehicle->body_name ?? '',
+            'color_id' => $matchedColor ?? '',
+            'color_name' => $vehicle->color_name,
+            'color_swatch_hex' => $vehicle->color_swatch_hex ?? '',
+            'steering' => $vehicle->steering->value,
+            'options' => $vehicle->selected_options ?? [],
+            'mileage_km' => $vehicle->mileage_km === null ? '' : (string) $vehicle->mileage_km,
+            'owners_count' => $vehicle->owners_count === null ? '' : (string) $vehicle->owners_count,
+            'condition_grade' => $vehicle->condition_grade !== null ? $vehicle->condition_grade->value : '',
+            'vin' => $vehicle->vin ?? '',
+            'registration_number' => $vehicle->registration_number ?? '',
+            'body_number' => $vehicle->body_number ?? '',
+            'pts_document_type' => $vehicle->pts_document_type !== null ? $vehicle->pts_document_type->value : '',
+            'pts_number' => $vehicle->pts_number ?? '',
+            'sts_number' => $vehicle->sts_number ?? '',
+            'on_warranty' => $vehicle->on_warranty,
+            'is_certified' => $vehicle->is_certified,
+            'not_customs_cleared' => $vehicle->not_customs_cleared,
+            'no_mileage_in_ru' => $vehicle->no_mileage_in_ru,
+            'registered_in_ru' => $vehicle->registered_in_ru,
+            'vat_available' => $vehicle->vat_available,
+            'price' => $vehicle->price_minor === null ? '' : Money::toInput($vehicle->price_minor, $vehicle->currency),
+            'trade_in_benefit' => $vehicle->trade_in_benefit_minor === null ? '' : Money::toInput($vehicle->trade_in_benefit_minor, $vehicle->currency),
+            'direct_benefit' => $vehicle->direct_benefit_minor === null ? '' : Money::toInput($vehicle->direct_benefit_minor, $vehicle->currency),
+            'received_at' => $vehicle->received_at?->format('Y-m-d\TH:i') ?? '',
+            'availability' => $vehicle->availability->value,
+            'inner_id' => $vehicle->inner_id ?? '',
+            'dealership_name' => $vehicle->dealership_name ?? '',
+            'key_number' => $vehicle->key_number ?? '',
+            'parking_place' => $vehicle->parking_place ?? '',
+            'internal_note' => $vehicle->internal_note ?? '',
+            'is_withdrawn' => $vehicle->is_withdrawn,
+            'withdrawn_at' => $vehicle->withdrawn_at?->format('Y-m-d\TH:i') ?? '',
+            'withdrawn_reason' => $vehicle->withdrawn_reason !== null ? $vehicle->withdrawn_reason->value : '',
+            'withdrawn_note' => $vehicle->withdrawn_note ?? '',
+            'source_url' => $vehicle->source_url ?? '',
+            'location_address' => $vehicle->location_address ?? '',
+            'description' => $vehicle->description ?? '',
+            'video_url' => $vehicle->video_url ?? '',
+            'panorama_url' => $vehicle->panorama_url ?? '',
+            'status' => $vehicle->status->value,
+        ];
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function detail(StockVehicle $vehicle): array
