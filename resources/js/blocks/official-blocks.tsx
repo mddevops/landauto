@@ -60,13 +60,7 @@ function ActionLink({
     }
 
     return href ? (
-        <a
-            href={href}
-            className={className}
-            {...(href.startsWith('http')
-                ? { target: '_blank', rel: 'noopener noreferrer' }
-                : {})}
-        >
+        <a href={href} className={className}>
             {children}
         </a>
     ) : (

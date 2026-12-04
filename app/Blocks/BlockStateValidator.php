@@ -311,7 +311,7 @@ final class BlockStateValidator
         match ($type) {
             BlockActionType::OpenUrl => $this->isSafeUrl($target)
                 ? null
-                : $this->errors[$targetPath] = 'Укажите адрес, начинающийся с http:// или https://.',
+                : $this->errors[$targetPath] = 'Укажите http(s)-адрес или путь сайта, начинающийся с «/».',
             BlockActionType::OpenPage => $this->reference('pages', $target, $targetPath, 'Выберите страницу сайта.'),
             BlockActionType::ScrollTo => $this->reference('blocks', $target, $targetPath, 'Выберите блок на этой странице.'),
             BlockActionType::Phone => preg_match(self::PHONE_PATTERN, $target) === 1 && preg_match_all('/\d/', $target) >= 3
@@ -329,6 +329,11 @@ final class BlockStateValidator
     {
         if (mb_strlen($url) > self::URL_MAX_LENGTH || preg_match('/[\s\x00-\x1F\x7F]/', $url) === 1) {
             return false;
+        }
+
+        // Same-site path used for section/menu links (`/catalog`); never protocol-relative `//…`.
+        if (str_starts_with($url, '/') && ! str_starts_with($url, '//')) {
+            return ! str_contains($url, '\\');
         }
 
         $parts = parse_url($url);

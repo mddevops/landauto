@@ -68,6 +68,7 @@ class BlockStateValidatorTest extends TestCase
         return [
             'https url' => [['type' => 'open_url', 'url' => 'https://example.ru/cars?id=1#top']],
             'http url' => [['type' => 'open_url', 'url' => 'http://example.ru']],
+            'site path' => [['type' => 'open_url', 'url' => '/catalog']],
             'phone' => [['type' => 'phone', 'phone' => '+7 (495) 123-45-67']],
             'email' => [['type' => 'email', 'email' => 'sales@example.ru']],
             'draft without target' => [['type' => 'open_page']],

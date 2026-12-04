@@ -49,7 +49,15 @@ export function actionHref(
 
     switch (type) {
         case 'open_url':
-            return /^https?:\/\//i.test(target) ? target : null;
+            // Absolute http(s), or a same-site path (`/catalog`) resolved against the
+            // request base (Landflow `/{number}` or custom-domain root).
+            if (/^https?:\/\//i.test(target)) {
+                return target;
+            }
+
+            return target.startsWith('/') && !target.startsWith('//')
+                ? target
+                : null;
         case 'open_page':
             return context.pageHref(target);
         case 'scroll_to':
@@ -96,11 +104,10 @@ export function runBlockAction(
         return;
     }
 
-    if (href.startsWith('http')) {
-        window.open(href, '_blank', 'noopener,noreferrer');
-    } else if (href.startsWith('#')) {
+    if (href.startsWith('#')) {
         window.location.hash = href;
     } else {
+        // Same tab for every navigation action (site paths and absolute URLs).
         window.location.assign(href);
     }
 }

@@ -36,14 +36,33 @@ class SiteDomainManagementTest extends TestCase
         $this->assertSame('www.dealer.ru', $domain->hostname);
         $this->assertSame($site->id, $domain->site_id);
         $this->assertSame('pending', $domain->state());
-        $this->assertFalse($domain->is_primary);
+        $this->assertTrue($domain->is_primary);
         $this->assertMatchesRegularExpression('/^[a-z0-9]{40}$/', $domain->verification_token);
 
         Log::shouldHaveReceived('info')->with('custom_domain.added', [
             'site' => $site->public_id,
             'domain' => $domain->public_id,
             'hostname' => 'www.dealer.ru',
+            'is_primary' => true,
         ]);
+    }
+
+    public function test_adding_a_domain_makes_it_the_only_primary(): void
+    {
+        [$owner, $site] = $this->siteFor(WorkspaceRole::Owner);
+        $previous = SiteDomain::factory()->for($site)->create([
+            'hostname' => 'old.dealer.ru',
+            'is_primary' => true,
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession([WorkspaceContext::SESSION_KEY => $site->workspace->public_id])
+            ->post(route('sites.domains.store', $site), ['hostname' => 'new.dealer.ru'])
+            ->assertRedirect(route('sites.domains.index', $site));
+
+        $this->assertFalse($previous->refresh()->is_primary);
+        $this->assertTrue(SiteDomain::query()->where('hostname', 'new.dealer.ru')->sole()->is_primary);
+        $this->assertSame(1, $site->domains()->where('is_primary', true)->count());
     }
 
     public function test_domains_page_shows_safe_dns_instructions(): void

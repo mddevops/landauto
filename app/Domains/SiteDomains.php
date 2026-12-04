@@ -22,17 +22,31 @@ final class SiteDomains
         }
 
         try {
-            $domain = new SiteDomain;
-            $domain->forceFill([
-                'site_id' => $site->id,
-                'hostname' => $hostname,
-                'verification_token' => SiteDomain::newVerificationToken(),
-            ])->save();
+            // Connecting a domain means it becomes the Site primary immediately. It only
+            // starts serving at the root after ownership + routing + SSL are active
+            // (PublicSiteResolver::primaryDomain); until then the Landflow address remains
+            // the public address.
+            $domain = DB::transaction(function () use ($site, $hostname): SiteDomain {
+                Site::query()->whereKey($site->id)->lockForUpdate()->first();
+
+                $domain = new SiteDomain;
+                $domain->forceFill([
+                    'site_id' => $site->id,
+                    'hostname' => $hostname,
+                    'verification_token' => SiteDomain::newVerificationToken(),
+                    'is_primary' => true,
+                ])->save();
+
+                $site->domains()->whereKeyNot($domain->id)->where('is_primary', true)
+                    ->update(['is_primary' => false, 'updated_at' => now()]);
+
+                return $domain;
+            });
         } catch (UniqueConstraintViolationException) {
             throw $this->taken($site, $hostname);
         }
 
-        Log::info('custom_domain.added', $this->context($site, $domain));
+        Log::info('custom_domain.added', $this->context($site, $domain) + ['is_primary' => true]);
 
         return $domain;
     }

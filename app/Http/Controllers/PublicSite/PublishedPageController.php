@@ -48,7 +48,7 @@ class PublishedPageController extends Controller
         $branding = ! $entitlements->allows($site->workspace, Entitlement::RemoveBranding);
         $base = ResolvePublicSite::basePath($request);
         $metrica = $pages->metrica($site, $version);
-        $payload = json_decode(PublicBasePath::apply($artifact['payload'], $base), false, 512, JSON_THROW_ON_ERROR);
+        $payload = json_decode(PublicBasePath::applyForSite($artifact['payload'], $base, $site), false, 512, JSON_THROW_ON_ERROR);
         $nativeStylesheet = $pages->nativeStylesheet($site, $version);
         $seo = $artifact['seo'];
         $description = is_string($seo['description'] ?? null) && $seo['description'] !== '' ? $seo['description'] : null;
@@ -59,7 +59,7 @@ class PublishedPageController extends Controller
             'canonical' => PublicSiteResolver::primaryUrl($site, $artifact['path']),
             'robots' => ($seo['indexable'] ?? true) === true ? 'index, follow' : 'noindex, follow',
             'siteName' => is_object($payload) && is_object($payload->site ?? null) && is_string($payload->site->name ?? null) ? $payload->site->name : null,
-            'html' => PublicBasePath::apply($artifact['html'], $base),
+            'html' => PublicBasePath::applyForSite($artifact['html'], $base, $site),
             'nativeStylesheet' => $nativeStylesheet === null ? null : $base.$nativeStylesheet,
             // Live entitlement, outside the stored HTML: upgrading or downgrading needs no republish.
             'branding' => $branding,
