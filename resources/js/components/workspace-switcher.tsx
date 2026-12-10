@@ -1,14 +1,12 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { Check, ChevronsUpDown, Plus, Settings } from 'lucide-react';
-import AppLogoIcon from '@/components/app-logo-icon';
 import { useState } from 'react';
+import AppLogoIcon from '@/components/app-logo-icon';
 import WorkspaceContextController from '@/actions/App/Http/Controllers/WorkspaceContextController';
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
@@ -17,6 +15,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { Spinner } from '@/components/ui/spinner';
+import { cn } from '@/lib/utils';
 import { edit as workspaceSettings } from '@/routes/workspace/settings';
 import { create as createWorkspace } from '@/routes/workspaces';
 import type { WorkspaceSummary } from '@/types';
@@ -31,6 +30,7 @@ export function WorkspaceSwitcher() {
     }
 
     const canManage = workspace.permissions.includes('edit_workspace');
+    const scrollList = workspace.available.length > 10;
 
     const switchWorkspace = (selected: WorkspaceSummary) => {
         if (switchingTo || selected.public_id === current.public_id) {
@@ -85,53 +85,65 @@ export function WorkspaceSwitcher() {
                         </SidebarMenuButton>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent
-                        className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
+                        className="flex w-(--radix-dropdown-menu-trigger-width) min-w-56 flex-col overflow-hidden rounded-lg p-0"
                         align="start"
                         side="bottom"
                     >
-                        <DropdownMenuLabel>
-                            Рабочие пространства
-                        </DropdownMenuLabel>
-                        {workspace.available.map((availableWorkspace) => {
-                            const isCurrent =
-                                availableWorkspace.public_id ===
-                                current.public_id;
+                        <div
+                            className={cn(
+                                'p-1',
+                                scrollList && 'max-h-80 overflow-y-auto',
+                            )}
+                        >
+                            {workspace.available.map((availableWorkspace) => {
+                                const isCurrent =
+                                    availableWorkspace.public_id ===
+                                    current.public_id;
 
-                            return (
-                                <DropdownMenuItem
-                                    key={availableWorkspace.public_id}
-                                    disabled={switchingTo !== null || isCurrent}
-                                    onSelect={() =>
-                                        switchWorkspace(availableWorkspace)
-                                    }
-                                >
-                                    <span className="truncate">
-                                        {availableWorkspace.name}
-                                    </span>
-                                    {isCurrent && (
-                                        <Check
-                                            className="ml-auto size-4"
-                                            aria-label="Выбрано"
-                                        />
-                                    )}
-                                </DropdownMenuItem>
-                            );
-                        })}
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem asChild>
-                            <Link href={createWorkspace()}>
-                                <Plus aria-hidden="true" />
-                                Создать пространство
-                            </Link>
-                        </DropdownMenuItem>
-                        {canManage && (
+                                return (
+                                    <DropdownMenuItem
+                                        key={availableWorkspace.public_id}
+                                        disabled={switchingTo !== null}
+                                        onSelect={() =>
+                                            switchWorkspace(availableWorkspace)
+                                        }
+                                        className={cn(
+                                            isCurrent &&
+                                                'font-semibold text-primary focus:text-primary',
+                                        )}
+                                        aria-current={
+                                            isCurrent ? 'true' : undefined
+                                        }
+                                    >
+                                        <span className="truncate">
+                                            {availableWorkspace.name}
+                                        </span>
+                                        {isCurrent && (
+                                            <Check
+                                                className="ml-auto size-4 text-primary"
+                                                aria-label="Выбрано"
+                                            />
+                                        )}
+                                    </DropdownMenuItem>
+                                );
+                            })}
+                        </div>
+                        <div className="sticky bottom-0 border-t bg-popover p-1">
                             <DropdownMenuItem asChild>
-                                <Link href={workspaceSettings()}>
-                                    <Settings aria-hidden="true" />
-                                    Управление пространством
+                                <Link href={createWorkspace()}>
+                                    <Plus aria-hidden="true" />
+                                    Создать
                                 </Link>
                             </DropdownMenuItem>
-                        )}
+                            {canManage && (
+                                <DropdownMenuItem asChild>
+                                    <Link href={workspaceSettings()}>
+                                        <Settings aria-hidden="true" />
+                                        Редактировать
+                                    </Link>
+                                </DropdownMenuItem>
+                            )}
+                        </div>
                     </DropdownMenuContent>
                 </DropdownMenu>
             </SidebarMenuItem>

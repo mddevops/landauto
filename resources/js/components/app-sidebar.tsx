@@ -25,7 +25,6 @@ import {
     SidebarContent,
     SidebarFooter,
     SidebarHeader,
-    SidebarSeparator,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
 import { index as integrationsIndex } from '@/routes/integrations';
@@ -40,7 +39,6 @@ import { index as catalogAccessIndex } from '@/routes/platform/catalog-access';
 import { index as platformMarketplaceIndex } from '@/routes/platform/marketplace';
 import { edit as platformSettingsEdit } from '@/routes/platform/settings';
 import { index as platformTemplatesIndex } from '@/routes/platform/templates';
-import { edit as workspaceSettings } from '@/routes/workspace/settings';
 import { index as teamIndex } from '@/routes/workspace/team';
 import { index as stockIndex } from '@/routes/workspace/stock';
 import { index as vehicleLibraryIndex } from '@/routes/workspace/vehicles';
@@ -52,7 +50,7 @@ export function AppSidebar() {
     const permissions = workspace.permissions;
 
     const workspaceItems: NavItem[] = [
-        { title: 'Все сайты', href: dashboard(), icon: LayoutGrid },
+        { title: 'Сайты', href: dashboard(), icon: LayoutGrid },
         ...(permissions.includes('view_integrations')
             ? [
                   {
@@ -89,16 +87,6 @@ export function AppSidebar() {
             ? [{ title: 'Команда', href: teamIndex(), icon: Users }]
             : []),
     ];
-
-    const settingsItems: NavItem[] = permissions.includes('edit_workspace')
-        ? [
-              {
-                  title: 'Настройки пространства',
-                  href: workspaceSettings(),
-                  icon: Settings,
-              },
-          ]
-        : [];
 
     const platformItems: NavItem[] = [
         ...(platform.permissions.includes('view_catalog')
@@ -195,12 +183,6 @@ export function AppSidebar() {
                         className="flex flex-col gap-2"
                     >
                         <NavMain items={workspaceItems} />
-                        {settingsItems.length > 0 && (
-                            <>
-                                <SidebarSeparator className="mx-0" />
-                                <NavMain items={settingsItems} />
-                            </>
-                        )}
                         <NavMain items={platformItems} label="Платформа" />
                         <NavMain items={studioItems} label="Студия" />
                     </nav>

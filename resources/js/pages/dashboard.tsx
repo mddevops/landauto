@@ -3,9 +3,11 @@ import {
     Archive,
     Car,
     CircleCheck,
+    Globe,
     LogIn,
     PencilRuler,
     Plus,
+    Rss,
 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -16,6 +18,7 @@ import {
     CardDescription,
     CardHeader,
 } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
 import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import { create as createSite, designer, show } from '@/routes/sites';
@@ -143,18 +146,23 @@ export default function Dashboard({
                         </CardHeader>
                     </Card>
                 ) : sites.length === 0 ? (
-                    <Card className="border-dashed">
-                        <CardHeader className="items-start sm:items-center sm:text-center">
-                            <h2 className="leading-none font-semibold">
-                                Здесь пока нет сайтов
-                            </h2>
-                            <CardDescription className="max-w-lg">
-                                Создайте первый сайт для этого рабочего
-                                пространства. На следующем шаге можно будет
-                                выбрать подходящий шаблон.
-                            </CardDescription>
-                        </CardHeader>
-                    </Card>
+                    <div className="flex justify-center py-6">
+                        <EmptyState
+                            title="Создайте свой первый сайт."
+                            description={
+                                'Разработайте уникальный веб-сайт с помощью визуального конструктора Dealershtab, использующего технологии искусственного интеллекта, и встроенной системы управления контентом (CMS).'
+                            }
+                            icons={[Globe, Rss, Car]}
+                            action={
+                                canCreateSites && !siteLimit.reached
+                                    ? {
+                                          label: 'Создать сайт',
+                                          href: createSite().url,
+                                      }
+                                    : undefined
+                            }
+                        />
+                    </div>
                 ) : (
                     <section aria-label="Сайты" className="space-y-4">
                         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

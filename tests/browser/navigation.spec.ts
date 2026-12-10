@@ -48,7 +48,7 @@ test('owner creates and renames a Workspace from the switcher', async ({
         .click();
     await page
         .getByRole('menu')
-        .getByRole('menuitem', { name: 'Создать пространство' })
+        .getByRole('menuitem', { name: 'Создать' })
         .click();
 
     await expect(page).toHaveURL('/workspaces/create');
@@ -65,7 +65,7 @@ test('owner creates and renames a Workspace from the switcher', async ({
         'Пространство: АвтоГрупп Ростов',
     );
     await expect(
-        page.getByRole('heading', { name: 'Здесь пока нет сайтов' }),
+        page.getByRole('heading', { name: 'Создайте свой первый сайт.' }),
     ).toBeVisible();
 
     await page
@@ -77,9 +77,7 @@ test('owner creates and renames a Workspace from the switcher', async ({
     await expect(
         menu.getByRole('menuitem', { name: navigator.workspace }),
     ).toBeVisible();
-    await menu
-        .getByRole('menuitem', { name: 'Управление пространством' })
-        .click();
+    await menu.getByRole('menuitem', { name: 'Редактировать' }).click();
 
     await expect(page).toHaveURL('/workspace/settings');
     await expect(page.getByText('Рабочее пространство').first()).toBeVisible();
@@ -163,7 +161,7 @@ test(
         await openSidebar(page);
         await page
             .locator('[data-slot="sidebar"]')
-            .getByRole('link', { name: 'Все сайты' })
+            .getByRole('link', { name: 'Сайты', exact: true })
             .click();
         await expect(page).toHaveURL('/dashboard');
         await expect(
@@ -218,7 +216,7 @@ test('admin site navigation includes leads and settings but not workspace settin
         admin
             .getByRole('navigation', { name: 'Навигация по пространству' })
             .getByRole('link'),
-    ).toHaveText(['Все сайты', 'Интеграции', 'Склад', 'Команда']);
+    ).toHaveText(['Сайты', 'Интеграции', 'Склад', 'Команда']);
 
     await admin
         .getByRole('link', {

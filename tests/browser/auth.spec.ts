@@ -220,7 +220,7 @@ test(
         await expect(
             page
                 .locator('[data-slot="sidebar"]')
-                .getByRole('link', { name: 'Все сайты' }),
+                .getByRole('link', { name: 'Сайты', exact: true }),
         ).toHaveCount(0);
 
         await captureScreenshot(

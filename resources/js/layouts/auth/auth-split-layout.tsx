@@ -11,33 +11,43 @@ export default function AuthSplitLayout({
     const { name } = usePage().props;
 
     return (
-        <div className="relative grid h-dvh flex-col items-center justify-center px-8 sm:px-0 lg:max-w-none lg:grid-cols-2 lg:px-0">
-            <div className="relative hidden h-full flex-col bg-muted p-10 text-white lg:flex dark:border-r">
-                <div className="absolute inset-0 bg-zinc-900" />
+        <div className="grid min-h-svh lg:grid-cols-2">
+            <div className="flex flex-col gap-4 p-6 md:p-10">
                 <Link
                     href={home()}
-                    className="relative z-20 flex items-center text-lg font-medium"
+                    className="flex w-fit items-center gap-2 font-medium"
                 >
-                    <AppLogoIcon className="mr-2 size-8" />
-                    {name}
+                    <AppLogoIcon className="size-8" />
+                    <span className="truncate">{name}</span>
                 </Link>
-            </div>
-            <div className="w-full lg:p-8">
-                <div className="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-[350px]">
-                    <Link
-                        href={home()}
-                        className="relative z-20 flex items-center justify-center lg:hidden"
-                    >
-                        <AppLogoIcon className="size-10 sm:size-12" />
-                    </Link>
-                    <div className="flex flex-col items-start gap-2 text-left sm:items-center sm:text-center">
-                        <h1 className="text-xl font-medium">{title}</h1>
-                        <p className="text-sm text-balance text-muted-foreground">
-                            {description}
-                        </p>
+                <div className="flex flex-1 items-center justify-center">
+                    <div className="w-full max-w-xs space-y-6">
+                        <div className="flex flex-col items-start gap-2 text-left sm:items-center sm:text-center">
+                            <h1 className="text-xl font-medium">{title}</h1>
+                            {description ? (
+                                <p className="text-sm text-balance text-muted-foreground">
+                                    {description}
+                                </p>
+                            ) : null}
+                        </div>
+                        {children}
                     </div>
-                    {children}
                 </div>
+            </div>
+            <div
+                className="relative hidden overflow-hidden bg-[#f0eef8] lg:block dark:bg-[#1b1429]"
+                aria-hidden="true"
+            >
+                <img
+                    src="/images/auth/login-light.webp"
+                    alt=""
+                    className="absolute inset-0 size-full object-cover object-center dark:hidden"
+                />
+                <img
+                    src="/images/auth/login-dark.webp"
+                    alt=""
+                    className="absolute inset-0 hidden size-full object-cover object-center dark:block"
+                />
             </div>
         </div>
     );

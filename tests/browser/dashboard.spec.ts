@@ -26,7 +26,7 @@ test(
         // The breadcrumb's current page also has role "link", so scope to the sidebar.
         const sidebarNavLink = page
             .locator('[data-slot="sidebar"]')
-            .getByRole('link', { name: 'Все сайты' });
+            .getByRole('link', { name: 'Сайты', exact: true });
 
         if (isMobileViewport(page)) {
             // Mobile: the sidebar is a sheet opened from the header.
@@ -77,10 +77,13 @@ test('empty dashboard shows workspace context and create site CTA', async ({
         page.getByRole('heading', { level: 1, name: 'Все сайты' }),
     ).toBeVisible();
     await expect(
-        page.getByRole('heading', { name: 'Здесь пока нет сайтов' }),
+        page.getByRole('heading', { name: 'Создайте свой первый сайт.' }),
     ).toBeVisible();
     await expect(
-        page.getByRole('button', { name: 'Создать сайт' }),
+        page.getByText(/визуального конструктора Dealershtab/),
+    ).toBeVisible();
+    await expect(
+        page.getByRole('link', { name: 'Создать сайт' }).first(),
     ).toBeVisible();
 });
 
@@ -174,12 +177,10 @@ test('single workspace switcher stays interactive', async ({ page }) => {
     const menu = page.getByRole('menu');
     await expect(
         menu.getByRole('menuitem', { name: users.login.workspace }),
-    ).toBeDisabled();
+    ).toHaveAttribute('aria-current', 'true');
+    await expect(menu.getByRole('menuitem', { name: 'Создать' })).toBeVisible();
     await expect(
-        menu.getByRole('menuitem', { name: 'Создать пространство' }),
-    ).toBeVisible();
-    await expect(
-        menu.getByRole('menuitem', { name: 'Управление пространством' }),
+        menu.getByRole('menuitem', { name: 'Редактировать' }),
     ).toBeVisible();
     await expect(menu.getByText(/Developer|Разработчик/)).toHaveCount(0);
 });
