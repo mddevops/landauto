@@ -130,5 +130,5 @@ export default function SiteStockIndex({ site, listings, can }: Props) {
 }
 
 SiteStockIndex.layout = {
-    breadcrumbs: [{ title: 'Все сайты', href: dashboard() }],
+    breadcrumbs: [{ title: 'Сайты', href: dashboard() }],
 };

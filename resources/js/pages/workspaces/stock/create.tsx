@@ -44,7 +44,7 @@ export default function CreateStockVehicle({
 
 CreateStockVehicle.layout = {
     breadcrumbs: [
-        { title: 'Все сайты', href: dashboard() },
+        { title: 'Сайты', href: dashboard() },
         { title: 'Склад', href: index() },
         { title: 'Добавить', href: '#' },
     ],

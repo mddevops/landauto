@@ -459,7 +459,7 @@ function OffersSection({
 
 ShowVehicle.layout = (props: ShowVehicleProps) => ({
     breadcrumbs: [
-        { title: 'Все сайты', href: dashboard() },
+        { title: 'Сайты', href: dashboard() },
         { title: 'Автомобили', href: index(props.site.public_id) },
     ],
 });

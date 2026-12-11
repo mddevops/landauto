@@ -175,7 +175,7 @@ export default function IntegrationsIndex({
 
 IntegrationsIndex.layout = {
     breadcrumbs: [
-        { title: 'Все сайты', href: dashboard() },
+        { title: 'Сайты', href: dashboard() },
         { title: 'Интеграции', href: integrationsIndex() },
     ],
 };

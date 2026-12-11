@@ -343,5 +343,5 @@ export default function DeliveriesIndex({
 }
 
 DeliveriesIndex.layout = {
-    breadcrumbs: [{ title: 'Все сайты', href: dashboard() }],
+    breadcrumbs: [{ title: 'Сайты', href: dashboard() }],
 };

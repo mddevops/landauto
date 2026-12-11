@@ -72,7 +72,7 @@ export default function Dashboard({
 
     return (
         <>
-            <Head title="Все сайты" />
+            <Head title="Сайты" />
             <main className="flex min-w-0 flex-1 flex-col gap-6 p-4 sm:p-6">
                 <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0 space-y-1">
@@ -83,7 +83,7 @@ export default function Dashboard({
                             {`Пространство: ${currentWorkspace.name}`}
                         </p>
                         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-                            Все сайты
+                            Сайты
                         </h1>
                         {canViewSites && sites.length > 0 && (
                             <p className="text-sm text-muted-foreground">
@@ -259,7 +259,7 @@ export default function Dashboard({
 Dashboard.layout = {
     breadcrumbs: [
         {
-            title: 'Все сайты',
+            title: 'Сайты',
             href: dashboard(),
         },
     ],

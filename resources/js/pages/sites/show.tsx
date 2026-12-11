@@ -234,5 +234,5 @@ export default function SiteOverview({
 }
 
 SiteOverview.layout = {
-    breadcrumbs: [{ title: 'Все сайты', href: dashboard() }],
+    breadcrumbs: [{ title: 'Сайты', href: dashboard() }],
 };

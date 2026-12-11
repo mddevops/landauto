@@ -181,5 +181,5 @@ export default function WidgetIndex({
 }
 
 WidgetIndex.layout = {
-    breadcrumbs: [{ title: 'Все сайты', href: dashboard() }],
+    breadcrumbs: [{ title: 'Сайты', href: dashboard() }],
 };

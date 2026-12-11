@@ -556,7 +556,7 @@ export default function CreateSite({
 CreateSite.layout = {
     breadcrumbs: [
         {
-            title: 'Все сайты',
+            title: 'Сайты',
             href: dashboard(),
         },
         {

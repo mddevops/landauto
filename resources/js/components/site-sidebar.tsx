@@ -119,10 +119,10 @@ export function SiteSidebar({ site }: { site: SiteContext }) {
             <SidebarHeader>
                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton asChild tooltip="Все сайты">
+                        <SidebarMenuButton asChild tooltip="Сайты">
                             <Link href={dashboard()} prefetch>
                                 <ArrowLeft aria-hidden="true" />
-                                <span>Все сайты</span>
+                                <span>Сайты</span>
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>

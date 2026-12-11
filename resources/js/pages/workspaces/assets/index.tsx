@@ -324,7 +324,7 @@ export default function WorkspaceAssets({
 
 WorkspaceAssets.layout = {
     breadcrumbs: [
-        { title: 'Все сайты', href: dashboard() },
+        { title: 'Сайты', href: dashboard() },
         { title: 'Медиатека', href: index() },
     ],
 };

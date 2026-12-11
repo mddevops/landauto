@@ -70,7 +70,7 @@ export default function ShowStockVehicle({
 
 ShowStockVehicle.layout = (props: Props) => ({
     breadcrumbs: [
-        { title: 'Все сайты', href: dashboard() },
+        { title: 'Сайты', href: dashboard() },
         { title: 'Склад', href: index() },
         {
             title: props.vehicle.title,

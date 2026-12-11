@@ -739,7 +739,7 @@ export default function WorkspaceTeam({
 
 WorkspaceTeam.layout = {
     breadcrumbs: [
-        { title: 'Все сайты', href: dashboard() },
+        { title: 'Сайты', href: dashboard() },
         { title: 'Команда', href: teamIndex() },
     ],
 };

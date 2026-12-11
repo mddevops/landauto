@@ -301,7 +301,7 @@ export default function StockIndex({
 
 StockIndex.layout = {
     breadcrumbs: [
-        { title: 'Все сайты', href: dashboard() },
+        { title: 'Сайты', href: dashboard() },
         { title: 'Склад', href: stockIndex() },
     ],
 };
