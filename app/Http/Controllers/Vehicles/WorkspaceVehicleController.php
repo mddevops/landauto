@@ -19,6 +19,7 @@ use App\Models\WorkspaceVehicle;
 use App\Models\WorkspaceVehicleOffer;
 use App\Support\SiteAccessResolver;
 use App\Support\WorkspaceContext;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -74,6 +75,22 @@ class WorkspaceVehicleController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Автомобиль добавлен в Каталог.']);
 
         return to_route('workspace.vehicles.show', $vehicle->public_id);
+    }
+
+    public function reference(Request $request, string $vehicle, CatalogPresenter $catalog, AutoCatalog $auto): JsonResponse
+    {
+        $libraryVehicle = $this->vehicle($this->authorizeLibrary(), $vehicle);
+        $series = $auto->series($libraryVehicle->catalog_series_ref);
+        $kind = $request->string('kind')->toString() === 'options' ? 'options' : 'specs';
+        $sections = $series === null ? [] : ($kind === 'options'
+            ? $catalog->options($series, $request->query('equipment'))
+            : $catalog->characteristics($series, $request->query('modification')));
+
+        return response()->json([
+            'heading' => $kind === 'options' ? 'Опции' : 'Характеристики',
+            'title' => $request->string('title')->toString(),
+            'sections' => $sections,
+        ]);
     }
 
     public function show(Request $request, string $vehicle, SiteAccessResolver $siteAccess, CatalogPresenter $catalog, AutoCatalog $auto): Response
