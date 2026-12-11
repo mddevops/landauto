@@ -223,7 +223,7 @@ final class VehiclePresenter
                 'name' => $label['name'],
                 'equipment' => $label['equipment'],
                 'modification' => $label['modification'],
-                'modification_key' => (string) ($equipment?->modification?->external_id ?? ''),
+                'modification_key' => (string) ($equipment?->modification->external_id ?? ''),
             ];
         })->all());
     }
