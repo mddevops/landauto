@@ -69,7 +69,10 @@ test('owner logs in, creates a multi-page Site and another Workspace cannot see 
 
     await page.getByRole('link', { name: 'Назад к сайту' }).click();
     await expect(page).toHaveURL(/\/sites\/[^/]+$/);
-    await page.getByRole('link', { name: 'Сайты', exact: true }).click();
+    await page
+        .locator('[data-slot="sidebar"]')
+        .getByRole('link', { name: 'Сайты', exact: true })
+        .click();
     await expect(page).toHaveURL('/dashboard');
     await expect(page.getByTestId('dashboard-workspace')).toHaveText(
         `Пространство: ${creator.workspaces[0]}`,
