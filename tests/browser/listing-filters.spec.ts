@@ -86,6 +86,10 @@ test('published catalog listing filters by price query and can be cleared', asyn
     await page
         .getByRole('button', { name: 'IV Рестайлинг, Седан', exact: true })
         .click();
+    await expect(
+        page.getByRole('heading', { name: 'Направление и цвета', level: 2 }),
+    ).toBeVisible();
+    await expect(page.getByRole('checkbox').first()).toBeChecked();
     await page.getByRole('button', { name: 'Далее' }).click();
     await page
         .getByRole('checkbox', { name: 'Выбрать комплектацию Comfort' })

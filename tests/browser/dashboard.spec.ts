@@ -83,7 +83,7 @@ test('empty dashboard shows workspace context and create site CTA', async ({
         page.getByText(/визуального конструктора Dealershtab/),
     ).toBeVisible();
     await expect(
-        page.getByRole('link', { name: 'Создать сайт' }).first(),
+        page.getByRole('link', { name: 'Создать сайт' }),
     ).toBeVisible();
 });
 

@@ -44,6 +44,7 @@ use App\Models\Workspace;
 use App\Models\WorkspaceAsset;
 use App\Models\WorkspaceMember;
 use App\Models\WorkspaceVehicle;
+use App\Support\DefaultWorkspacePlan;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
@@ -606,7 +607,9 @@ class E2eSeeder extends Seeder
         ?Plan $plan = null,
     ): Workspace {
         $workspace = Workspace::create(['name' => $name]);
-        $workspace->forceFill(['plan_id' => $plan?->id])->save();
+        $workspace->forceFill([
+            'plan_id' => ($plan ?? app(DefaultWorkspacePlan::class)->resolve())->id,
+        ])->save();
         $workspace->addMember($user, WorkspaceRole::Owner, $status);
 
         return $workspace;

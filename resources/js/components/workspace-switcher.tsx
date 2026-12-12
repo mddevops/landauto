@@ -103,7 +103,9 @@ export function WorkspaceSwitcher() {
                                 return (
                                     <DropdownMenuItem
                                         key={availableWorkspace.public_id}
-                                        disabled={switchingTo !== null}
+                                        disabled={
+                                            isCurrent || switchingTo !== null
+                                        }
                                         onSelect={() =>
                                             switchWorkspace(availableWorkspace)
                                         }

@@ -92,7 +92,7 @@ export default function Dashboard({
                         )}
                     </div>
 
-                    {canCreateSites && (
+                    {canCreateSites && sites.length > 0 && (
                         <div className="flex flex-col items-start gap-1 sm:items-end">
                             {siteLimit.reached ? (
                                 <>
