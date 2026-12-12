@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Collection as EloquentCollection;
  * Browser-safe view models of customer vehicles (customer Catalog and Sites): list cards with a
  * cover photo and the vehicle page with editable colours, gallery and trims.
  *
- * @phpstan-type Card array{public_id: string, title: string, custom_name: string|null, mark: array{url: string, name: string, logo: string|null}|null, model: array{url: string, name: string}|null, generation: string|null, series: string|null, years: string|null, status: bool, sort_order: int, cover: string|null, swatches: list<array{name: string, hex: string|null}>, photos_count: int, offers_count: int, price_from: string|null, catalog_available: bool, collections: list<string>}
+ * @phpstan-type Card array{public_id: string, title: string, custom_name: string|null, mark: array{url: string, name: string, logo: string|null}|null, model: array{url: string, name: string}|null, generation: string|null, series: string|null, years: string|null, status: bool, sort_order: int, cover: string|null, direction: array{value: string, label: string}|null, swatches: list<array{name: string, hex: string|null}>, colors: list<array{name: string, hex: string|null, photo: string|null}>, trims: list<array{name: string, equipment: string, modification: string, modification_key: string}>, photos_count: int, offers_count: int, price_from: string|null, catalog_available: bool, collections: list<string>}
  */
 final class VehiclePresenter
 {
@@ -64,7 +64,10 @@ final class VehiclePresenter
                 'status' => $vehicle->status,
                 'sort_order' => $vehicle->sort_order,
                 'cover' => VehicleMediaResolver::cover($media[$vehicle->public_id])['url'] ?? ($found === null ? null : $this->catalog->imageUrl($found->image)),
+                'direction' => $vehicle->primary_angle === null ? null : ['value' => $vehicle->primary_angle->value, 'label' => $vehicle->primary_angle->label()],
                 'swatches' => array_values($vehicle->colors->map(fn (VehicleColor $color): array => ['name' => $color->name, 'hex' => $color->swatch_hex])->all()),
+                'colors' => $this->directionColors($vehicle),
+                'trims' => $this->cardTrims($vehicle),
                 'photos_count' => $vehicle->photos->count(),
                 'offers_count' => $vehicle->offers->count(),
                 'price_from' => $prices->isEmpty() ? null : 'от '.Money::format((int) $prices->min(), $currency),
@@ -186,6 +189,43 @@ final class VehiclePresenter
             'summary' => $facts?->summary() ?? '',
             'available' => $equipment !== null,
         ];
+    }
+
+    /**
+     * @return list<array{name: string, hex: string|null, photo: string|null}>
+     */
+    private function directionColors(WorkspaceVehicle|SiteVehicle $vehicle): array
+    {
+        $angle = $vehicle->primary_angle;
+
+        return array_values($vehicle->colors->map(function (VehicleColor $color) use ($vehicle, $angle): array {
+            $photo = $angle === null ? null : $vehicle->photos->first(
+                fn (VehiclePhoto $item): bool => (int) $item->vehicle_color_id === (int) $color->id && $item->angle === $angle,
+            );
+
+            return ['name' => $color->name, 'hex' => $color->swatch_hex, 'photo' => $photo?->url()];
+        })->all());
+    }
+
+    /**
+     * @return list<array{name: string, equipment: string, modification: string, modification_key: string}>
+     */
+    private function cardTrims(WorkspaceVehicle|SiteVehicle $vehicle): array
+    {
+        $keys = array_values($vehicle->offers->map(fn (WorkspaceVehicleOffer|SiteOffer $offer): string => (string) $offer->catalog_equipment_ref)->all());
+        $resolved = $this->resolveEquipments($vehicle->catalog_series_ref, $keys);
+
+        return array_values($vehicle->offers->map(function (WorkspaceVehicleOffer|SiteOffer $offer) use ($resolved): array {
+            $label = $this->equipmentLabel($resolved, (string) $offer->catalog_equipment_ref);
+            $equipment = $resolved['equipments'][$offer->catalog_equipment_ref] ?? null;
+
+            return [
+                'name' => $label['name'],
+                'equipment' => $label['equipment'],
+                'modification' => $label['modification'],
+                'modification_key' => (string) ($equipment?->modification->external_id ?? ''),
+            ];
+        })->all());
     }
 
     private function title(WorkspaceVehicle|SiteVehicle $vehicle, ?AutoSeries $series): string

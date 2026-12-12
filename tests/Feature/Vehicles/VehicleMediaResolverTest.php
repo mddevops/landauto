@@ -62,7 +62,8 @@ class VehicleMediaResolverTest extends TestCase
 
         $vehicle->update(['primary_angle' => MediaAngle::SideRight]);
         $resolved = app(VehicleMediaResolver::class)->resolve($vehicle->fresh() ?? $vehicle);
-        $this->assertSame('front_3_4_left', $resolved['primary_angle'], 'missing chosen angle falls back to the preferred one');
+        $this->assertSame('side_right', $resolved['primary_angle'], 'the chosen direction is kept when that shot is missing');
+        $this->assertNull(VehicleMediaResolver::cover($resolved));
     }
 
     public function test_upload_into_an_angle_replaces_the_previous_photo(): void

@@ -24,6 +24,8 @@ import type { RouteDefinition } from '@/wayfinder';
 
 export const IMAGE_ACCEPT = 'image/jpeg,image/png,image/webp';
 
+export { DirectionShot } from '@/components/catalog/direction-shot';
+
 export function Swatch({
     hex,
     className,

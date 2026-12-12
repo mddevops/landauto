@@ -121,7 +121,15 @@ export type VehicleCard = {
     status: boolean;
     sort_order: number;
     cover: string | null;
+    direction: { value: AngleValue; label: string } | null;
     swatches: { name: string; hex: string | null }[];
+    colors: { name: string; hex: string | null; photo: string | null }[];
+    trims: {
+        name: string;
+        equipment: string;
+        modification: string;
+        modification_key: string;
+    }[];
     photos_count: number;
     offers_count: number;
     price_from: string | null;

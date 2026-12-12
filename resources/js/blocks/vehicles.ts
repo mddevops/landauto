@@ -166,10 +166,7 @@ export function primaryImage(
 
     const preferred = vehicle.media.primary_angle;
     if (preferred) {
-        const match = set.images.find((image) => image.angle === preferred);
-        if (match) {
-            return match;
-        }
+        return set.images.find((image) => image.angle === preferred);
     }
 
     return set.images[0];

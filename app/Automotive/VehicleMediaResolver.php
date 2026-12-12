@@ -59,12 +59,16 @@ final class VehicleMediaResolver
      */
     public static function cover(array $media): ?array
     {
-        foreach ($media['sets'] as $set) {
-            foreach ($set['images'] as $image) {
-                if ($image['angle'] === $media['primary_angle']) {
-                    return $image;
+        if ($media['primary_angle'] !== null) {
+            foreach ($media['sets'] as $set) {
+                foreach ($set['images'] as $image) {
+                    if ($image['angle'] === $media['primary_angle']) {
+                        return $image;
+                    }
                 }
             }
+
+            return null;
         }
 
         return $media['sets'][0]['images'][0] ?? $media['gallery'][0] ?? null;
@@ -99,11 +103,10 @@ final class VehicleMediaResolver
             $gallery[] = ['public_id' => $photo->public_id, 'url' => $photo->url(), 'width' => $photo->width, 'height' => $photo->height];
         }
 
-        $primary = $vehicle->primary_angle?->value;
-
-        if ($primary === null || ! isset($angles[$primary])) {
-            $primary = isset($angles[MediaAngle::PREFERRED->value]) ? MediaAngle::PREFERRED->value : (array_key_first($angles) ?: null);
-        }
+        $chosen = $vehicle->primary_angle?->value;
+        // A chosen direction stays even when that shot is missing: the site shows a placeholder
+        // instead of a photo looking the other way. Only an unset direction picks an available angle.
+        $primary = $chosen ?? (isset($angles[MediaAngle::PREFERRED->value]) ? MediaAngle::PREFERRED->value : (array_key_first($angles) ?: null));
 
         return [
             'source' => $sets === [] && $gallery === [] ? null : self::SOURCE_SITE,

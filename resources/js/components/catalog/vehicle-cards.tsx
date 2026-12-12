@@ -1,8 +1,9 @@
 import { Link } from '@inertiajs/react';
 import { Images, ListChecks } from 'lucide-react';
 import { CatalogImage } from '@/components/catalog/catalog-grids';
-import { Swatch } from '@/components/catalog/photo-parts';
+import { DirectionShot, Swatch } from '@/components/catalog/photo-parts';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
 import type { VehicleCard } from '@/types/catalog';
@@ -280,5 +281,287 @@ export function VehicleGroups({
                 );
             })}
         </div>
+    );
+}
+
+export function VehicleTable({
+    groups,
+    href,
+    selected,
+    onToggle,
+    onOptions,
+    onSpecs,
+}: {
+    groups: VehicleGroup[];
+    href: (vehicle: VehicleCard) => string;
+    selected?: Set<string>;
+    onToggle?: (ids: string[], value: boolean) => void;
+    onOptions: (vehicle: VehicleCard, equipment: string, title: string) => void;
+    onSpecs: (
+        vehicle: VehicleCard,
+        modification: string,
+        title: string,
+    ) => void;
+}) {
+    return (
+        <div className="overflow-x-auto rounded-xl border">
+            <table className="w-full min-w-[760px] border-collapse text-sm">
+                <thead className="bg-muted/40 text-left text-xs text-muted-foreground">
+                    <tr>
+                        <th className="px-3 py-2 font-medium">Автомобиль</th>
+                        <th className="px-3 py-2 font-medium">
+                            Направление и цвета
+                        </th>
+                        <th className="px-3 py-2 font-medium">Комплектации</th>
+                        <th className="px-3 py-2 font-medium">Цена от</th>
+                        <th className="px-3 py-2 font-medium">
+                            <span className="sr-only">Действия</span>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {groups.map((group) => {
+                        const ids = group.models.flatMap((model) =>
+                            model.vehicles.map((vehicle) => vehicle.public_id),
+                        );
+
+                        return (
+                            <GroupRows
+                                key={group.key}
+                                group={group}
+                                ids={ids}
+                                href={href}
+                                selected={selected}
+                                onToggle={onToggle}
+                                onOptions={onOptions}
+                                onSpecs={onSpecs}
+                            />
+                        );
+                    })}
+                </tbody>
+            </table>
+        </div>
+    );
+}
+
+function GroupRows({
+    group,
+    ids,
+    href,
+    selected,
+    onToggle,
+    onOptions,
+    onSpecs,
+}: {
+    group: VehicleGroup;
+    ids: string[];
+    href: (vehicle: VehicleCard) => string;
+    selected?: Set<string>;
+    onToggle?: (ids: string[], value: boolean) => void;
+    onOptions: (vehicle: VehicleCard, equipment: string, title: string) => void;
+    onSpecs: (
+        vehicle: VehicleCard,
+        modification: string,
+        title: string,
+    ) => void;
+}) {
+    const all = selected !== undefined && ids.every((id) => selected.has(id));
+
+    return (
+        <>
+            <tr className="border-t bg-muted/30">
+                <th
+                    colSpan={5}
+                    className="px-3 py-2 text-left text-sm font-semibold"
+                >
+                    <span className="flex items-center gap-2">
+                        {onToggle && (
+                            <Checkbox
+                                checked={all}
+                                onCheckedChange={(value) =>
+                                    onToggle(ids, value === true)
+                                }
+                                aria-label={`Выбрать все ${group.name}`}
+                            />
+                        )}
+                        {group.name}
+                        <Badge variant="secondary">{group.count}</Badge>
+                    </span>
+                </th>
+            </tr>
+            {group.models.map((model) => (
+                <ModelRows
+                    key={model.key}
+                    model={model}
+                    href={href}
+                    selected={selected}
+                    onToggle={onToggle}
+                    onOptions={onOptions}
+                    onSpecs={onSpecs}
+                />
+            ))}
+        </>
+    );
+}
+
+function ModelRows({
+    model,
+    href,
+    selected,
+    onToggle,
+    onOptions,
+    onSpecs,
+}: {
+    model: VehicleGroup['models'][number];
+    href: (vehicle: VehicleCard) => string;
+    selected?: Set<string>;
+    onToggle?: (ids: string[], value: boolean) => void;
+    onOptions: (vehicle: VehicleCard, equipment: string, title: string) => void;
+    onSpecs: (
+        vehicle: VehicleCard,
+        modification: string,
+        title: string,
+    ) => void;
+}) {
+    return (
+        <>
+            {model.name && (
+                <tr className="border-t">
+                    <th
+                        colSpan={5}
+                        className="px-3 pt-3 pb-1 text-left text-xs font-medium text-muted-foreground"
+                    >
+                        {model.name}
+                    </th>
+                </tr>
+            )}
+            {model.vehicles.map((vehicle) => {
+                const modifications = [
+                    ...new Map(
+                        vehicle.trims
+                            .filter((trim) => trim.modification_key !== '')
+                            .map((trim) => [
+                                trim.modification_key,
+                                trim.modification,
+                            ]),
+                    ),
+                ];
+
+                return (
+                    <tr key={vehicle.public_id} className="border-t align-top">
+                        <td className="px-3 py-3">
+                            <span className="flex items-start gap-2">
+                                {onToggle && (
+                                    <Checkbox
+                                        className="mt-1"
+                                        checked={selected?.has(
+                                            vehicle.public_id,
+                                        )}
+                                        onCheckedChange={(value) =>
+                                            onToggle(
+                                                [vehicle.public_id],
+                                                value === true,
+                                            )
+                                        }
+                                        aria-label={`Выбрать ${vehicle.title}`}
+                                    />
+                                )}
+                                <span className="min-w-0">
+                                    <Link
+                                        href={href(vehicle)}
+                                        className="font-medium hover:underline"
+                                    >
+                                        {vehicle.title}
+                                    </Link>
+                                    <span className="mt-0.5 block text-xs text-muted-foreground">
+                                        {[
+                                            vehicle.years,
+                                            !vehicle.status ? 'в архиве' : null,
+                                        ]
+                                            .filter(Boolean)
+                                            .join(' · ')}
+                                    </span>
+                                </span>
+                            </span>
+                        </td>
+                        <td className="px-3 py-3">
+                            <span className="mb-2 block text-xs font-medium">
+                                {vehicle.direction?.label ??
+                                    'Направление не выбрано'}
+                            </span>
+                            <span className="flex flex-wrap gap-2">
+                                {vehicle.colors.map((color) => (
+                                    <span
+                                        key={color.name}
+                                        className="flex w-16 flex-col gap-1"
+                                    >
+                                        <DirectionShot
+                                            url={color.photo}
+                                            label={color.name}
+                                            angle={
+                                                vehicle.direction?.value ?? null
+                                            }
+                                        />
+                                        <span className="truncate text-xs text-muted-foreground">
+                                            {color.name}
+                                        </span>
+                                    </span>
+                                ))}
+                            </span>
+                        </td>
+                        <td className="px-3 py-3">
+                            <span className="flex flex-col items-start gap-1">
+                                {vehicle.trims.map((trim) => (
+                                    <span
+                                        key={trim.equipment}
+                                        className="flex items-center gap-1"
+                                    >
+                                        <span>{trim.name}</span>
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={() =>
+                                                onOptions(
+                                                    vehicle,
+                                                    trim.equipment,
+                                                    trim.name,
+                                                )
+                                            }
+                                        >
+                                            Опции
+                                        </Button>
+                                    </span>
+                                ))}
+                            </span>
+                        </td>
+                        <td className="px-3 py-3 font-medium whitespace-nowrap">
+                            {vehicle.price_from ?? '—'}
+                        </td>
+                        <td className="px-3 py-3">
+                            <span className="flex flex-col items-start gap-1">
+                                {modifications.map(([key, label]) => (
+                                    <Button
+                                        key={key}
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() =>
+                                            onSpecs(
+                                                vehicle,
+                                                key,
+                                                label || 'Модификация',
+                                            )
+                                        }
+                                    >
+                                        Характеристики
+                                    </Button>
+                                ))}
+                            </span>
+                        </td>
+                    </tr>
+                );
+            })}
+        </>
     );
 }

@@ -157,6 +157,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('collections', [VehicleCollectionController::class, 'store'])->name('collections.store');
             Route::patch('collections/{collection}', [VehicleCollectionController::class, 'update'])->whereUlid('collection')->name('collections.update');
             Route::delete('collections/{collection}', [VehicleCollectionController::class, 'destroy'])->whereUlid('collection')->name('collections.destroy');
+            Route::get('{vehicle}/reference', [WorkspaceVehicleController::class, 'reference'])->whereUlid('vehicle')->name('reference');
             Route::get('{vehicle}', [WorkspaceVehicleController::class, 'show'])->whereUlid('vehicle')->name('show');
             Route::patch('{vehicle}', [WorkspaceVehicleController::class, 'update'])->whereUlid('vehicle')->name('update');
             Route::put('{vehicle}/offers', [WorkspaceVehicleController::class, 'offers'])->whereUlid('vehicle')->name('offers');

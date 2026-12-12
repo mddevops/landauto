@@ -16,7 +16,11 @@ import {
     MarkGrid,
     ModelGrid,
 } from '@/components/catalog/catalog-grids';
-import { IMAGE_ACCEPT, Swatch } from '@/components/catalog/photo-parts';
+import {
+    DirectionShot,
+    IMAGE_ACCEPT,
+    Swatch,
+} from '@/components/catalog/photo-parts';
 import {
     offerPayload,
     TrimOfferPicker,
@@ -46,7 +50,7 @@ const STEPS = [
     'Марка',
     'Модель',
     'Кузов',
-    'Фото',
+    'Направление',
     'Комплектации',
     'Итог',
 ] as const;
@@ -580,8 +584,8 @@ function PhotoStep({
 
     return (
         <StepShell
-            title="Фото"
-            description="Фото копируются к вашему автомобилю. Потом их можно менять, не затрагивая медиатеку."
+            title="Направление и цвета"
+            description="Одно направление на весь автомобиль. На сайте цвета переключают фото в эту сторону."
         >
             <section
                 className="flex flex-col gap-3"
@@ -593,7 +597,7 @@ function PhotoStep({
                         className="flex items-center gap-2 font-medium"
                     >
                         <Palette className="size-4" aria-hidden="true" />
-                        Цвета из медиатеки
+                        Цвета в выбранную сторону
                     </h3>
                     {library.colors.length > 1 && (
                         <Button
@@ -625,119 +629,86 @@ function PhotoStep({
                         </AlertDescription>
                     </Alert>
                 ) : (
-                    <div className="grid gap-3 lg:grid-cols-2">
-                        {library.colors.map((color) => {
-                            const checked = data.colors.includes(
-                                color.public_id,
-                            );
-                            const byAngle = new Map(
-                                color.images.map((image) => [
-                                    image.angle,
-                                    image,
-                                ]),
-                            );
+                    <>
+                        <div className="flex flex-col gap-2">
+                            <h3 id={`${id}-angle`} className="font-medium">
+                                Куда смотрит машина?
+                            </h3>
+                            <ToggleGroup
+                                type="single"
+                                variant="outline"
+                                className="flex-wrap justify-start"
+                                value={data.primary_angle}
+                                onValueChange={(value) =>
+                                    setData(
+                                        'primary_angle',
+                                        value as AngleValue | '',
+                                    )
+                                }
+                                aria-label="Направление"
+                            >
+                                {angles.map((angle) => (
+                                    <ToggleGroupItem
+                                        key={angle.value}
+                                        value={angle.value}
+                                        className="px-3"
+                                    >
+                                        {angle.label}
+                                    </ToggleGroupItem>
+                                ))}
+                            </ToggleGroup>
+                        </div>
+                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                            {library.colors.map((color) => {
+                                const checked = data.colors.includes(
+                                    color.public_id,
+                                );
+                                const shot =
+                                    color.images.find(
+                                        (image) =>
+                                            image.angle === data.primary_angle,
+                                    ) ?? null;
 
-                            return (
-                                <label
-                                    key={color.public_id}
-                                    className={cn(
-                                        'flex cursor-pointer flex-col gap-3 rounded-xl border bg-card p-3 shadow-xs transition-colors hover:bg-accent/40',
-                                        checked &&
-                                            'border-primary ring-1 ring-primary',
-                                    )}
-                                >
-                                    <span className="flex items-center gap-2">
-                                        <Checkbox
-                                            checked={checked}
-                                            onCheckedChange={(value) =>
-                                                setData(
-                                                    'colors',
-                                                    toggle(
-                                                        data.colors,
-                                                        color.public_id,
-                                                        value === true,
-                                                    ),
-                                                )
-                                            }
+                                return (
+                                    <label
+                                        key={color.public_id}
+                                        className={cn(
+                                            'flex cursor-pointer flex-col gap-3 rounded-xl border bg-card p-3 shadow-xs transition-colors hover:bg-accent/40',
+                                            checked &&
+                                                'border-primary ring-1 ring-primary',
+                                        )}
+                                    >
+                                        <span className="flex items-center gap-2">
+                                            <Checkbox
+                                                checked={checked}
+                                                onCheckedChange={(value) =>
+                                                    setData(
+                                                        'colors',
+                                                        toggle(
+                                                            data.colors,
+                                                            color.public_id,
+                                                            value === true,
+                                                        ),
+                                                    )
+                                                }
+                                            />
+                                            <Swatch hex={color.swatch_hex} />
+                                            <span className="font-medium">
+                                                {color.name}
+                                            </span>
+                                        </span>
+                                        <DirectionShot
+                                            url={shot?.url ?? null}
+                                            label={`${color.name}, ${angles.find((angle) => angle.value === data.primary_angle)?.label ?? 'ракурс'}`}
+                                            angle={data.primary_angle || null}
                                         />
-                                        <Swatch hex={color.swatch_hex} />
-                                        <span className="font-medium">
-                                            {color.name}
-                                        </span>
-                                        <span className="ml-auto text-xs text-muted-foreground">
-                                            {color.images.length} из{' '}
-                                            {angles.length}
-                                        </span>
-                                    </span>
-                                    <span className="grid grid-cols-5 gap-1.5">
-                                        {angles.map((angle) => {
-                                            const image = byAngle.get(
-                                                angle.value,
-                                            );
-
-                                            return image ? (
-                                                <img
-                                                    key={angle.value}
-                                                    src={image.url}
-                                                    alt={`${color.name}, ${angle.label}`}
-                                                    loading="lazy"
-                                                    className={cn(
-                                                        'aspect-[4/3] w-full rounded-md border bg-muted/40 object-contain',
-                                                        data.primary_angle ===
-                                                            angle.value &&
-                                                            'ring-2 ring-primary',
-                                                    )}
-                                                />
-                                            ) : (
-                                                <span
-                                                    key={angle.value}
-                                                    className="aspect-[4/3] rounded-md border border-dashed bg-muted/30"
-                                                    title={`${angle.label}: нет фото`}
-                                                />
-                                            );
-                                        })}
-                                    </span>
-                                </label>
-                            );
-                        })}
-                    </div>
+                                    </label>
+                                );
+                            })}
+                        </div>
+                    </>
                 )}
             </section>
-
-            {library.colors.length > 0 && (
-                <section
-                    className="flex flex-col gap-2"
-                    aria-labelledby={`${id}-angle`}
-                >
-                    <h3 id={`${id}-angle`} className="font-medium">
-                        Главный ракурс
-                    </h3>
-                    <p className="text-sm text-muted-foreground">
-                        Показывается в карточках на сайте. Выделен рамкой на
-                        превью.
-                    </p>
-                    <ToggleGroup
-                        type="single"
-                        variant="outline"
-                        className="flex-wrap justify-start"
-                        value={data.primary_angle}
-                        onValueChange={(value) =>
-                            setData('primary_angle', value as AngleValue | '')
-                        }
-                        aria-label="Главный ракурс"
-                    >
-                        {angles.map((angle) => (
-                            <ToggleGroupItem
-                                key={angle.value}
-                                value={angle.value}
-                                className="px-3"
-                            >
-                                {angle.label}
-                            </ToggleGroupItem>
-                        ))}
-                    </ToggleGroup>
-                </section>
-            )}
 
             {library.gallery.length > 0 && (
                 <section

@@ -14,17 +14,24 @@ import {
     Trash2,
     X,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { ConfirmDialog } from '@/components/catalog/photo-parts';
 import {
     groupVehicles,
     matchesSearch,
     normalizeSearch,
-    VehicleGroups,
+    VehicleTable,
 } from '@/components/catalog/vehicle-cards';
 import { TextField } from '@/components/platform/form-fields';
 import { Button } from '@/components/ui/button';
+import {
+    Sheet,
+    SheetContent,
+    SheetDescription,
+    SheetHeader,
+    SheetTitle,
+} from '@/components/ui/sheet';
 import {
     Dialog,
     DialogClose,
@@ -69,6 +76,8 @@ export default function WorkspaceVehicles({
     const [status, setStatus] = useState<StatusFilter>('active');
     const [collection, setCollection] = useState<string | null>(null);
     const [selected, setSelected] = useState<Set<string>>(new Set());
+    const [mark, setMark] = useState('');
+    const [sheet, setSheet] = useState<CatalogSheet | null>(null);
     const current =
         collections.find((item) => item.public_id === collection) ?? null;
 
@@ -79,12 +88,26 @@ export default function WorkspaceVehicles({
             (vehicle) =>
                 (status === 'all' ||
                     vehicle.status === (status === 'active')) &&
+                (mark === '' || vehicle.mark?.url === mark) &&
                 (collection === null ||
                     vehicle.collections.includes(collection)) &&
                 matchesSearch(vehicle, needle),
         );
-    }, [vehicles, query, status, collection]);
+    }, [vehicles, query, status, collection, mark]);
     const groups = useMemo(() => groupVehicles(visible), [visible]);
+    const marks = useMemo(() => {
+        const seen = new Map<string, string>();
+
+        for (const vehicle of vehicles) {
+            if (vehicle.mark) {
+                seen.set(vehicle.mark.url, vehicle.mark.name);
+            }
+        }
+
+        return [...seen.entries()]
+            .map(([url, name]) => ({ url, name }))
+            .sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+    }, [vehicles]);
     const archived = vehicles.filter((vehicle) => !vehicle.status).length;
 
     const toggle = (ids: string[], value: boolean) =>
@@ -206,6 +229,21 @@ export default function WorkspaceVehicles({
                                     className="pl-9"
                                 />
                             </div>
+                            <select
+                                value={mark}
+                                onChange={(event) =>
+                                    setMark(event.target.value)
+                                }
+                                aria-label="Марка"
+                                className="h-9 rounded-md border bg-background px-3 text-sm"
+                            >
+                                <option value="">Все марки</option>
+                                {marks.map((item) => (
+                                    <option key={item.url} value={item.url}>
+                                        {item.name}
+                                    </option>
+                                ))}
+                            </select>
                             <ToggleGroup
                                 type="single"
                                 variant="outline"
@@ -265,11 +303,27 @@ export default function WorkspaceVehicles({
                                 Ничего не найдено. Измените поиск или фильтр.
                             </p>
                         ) : (
-                            <VehicleGroups
+                            <VehicleTable
                                 groups={groups}
                                 href={(vehicle) => show.url(vehicle.public_id)}
                                 selected={selected}
                                 onToggle={toggle}
+                                onOptions={(vehicle, equipment, title) =>
+                                    setSheet({
+                                        kind: 'options',
+                                        vehicleId: vehicle.public_id,
+                                        key: equipment,
+                                        title,
+                                    })
+                                }
+                                onSpecs={(vehicle, modification, title) =>
+                                    setSheet({
+                                        kind: 'specs',
+                                        vehicleId: vehicle.public_id,
+                                        key: modification,
+                                        title,
+                                    })
+                                }
                             />
                         )}
                     </section>
@@ -372,7 +426,158 @@ export default function WorkspaceVehicles({
                     </div>
                 )}
             </main>
+            <ReferenceSheet sheet={sheet} onClose={() => setSheet(null)} />
         </>
+    );
+}
+
+type CatalogSheet = {
+    kind: 'options' | 'specs';
+    vehicleId: string;
+    key: string;
+    title: string;
+};
+
+type ReferenceSection = {
+    group: string;
+    items: {
+        name?: string;
+        availability?: string;
+        label?: string;
+        value?: string;
+    }[];
+};
+
+function ReferenceSheet({
+    sheet,
+    onClose,
+}: {
+    sheet: CatalogSheet | null;
+    onClose: () => void;
+}) {
+    const [sections, setSections] = useState<ReferenceSection[]>([]);
+    const [phase, setPhase] = useState<'loading' | 'ready' | 'error'>(
+        'loading',
+    );
+
+    useEffect(() => {
+        if (!sheet) {
+            return;
+        }
+
+        const params = new URLSearchParams({
+            kind: sheet.kind,
+            title: sheet.title,
+        });
+
+        if (sheet.kind === 'options') {
+            params.set('equipment', sheet.key);
+        } else {
+            params.set('modification', sheet.key);
+        }
+
+        const controller = new AbortController();
+        setSections([]);
+        setPhase('loading');
+
+        fetch(
+            `/workspace/vehicles/${sheet.vehicleId}/reference?${params.toString()}`,
+            {
+                headers: {
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                signal: controller.signal,
+            },
+        )
+            .then(async (response) => {
+                if (!response.ok) {
+                    throw new Error('reference');
+                }
+
+                return (await response.json()) as {
+                    sections: ReferenceSection[];
+                };
+            })
+            .then((payload) => {
+                setSections(payload.sections);
+                setPhase('ready');
+            })
+            .catch((error: unknown) => {
+                if (
+                    error instanceof DOMException &&
+                    error.name === 'AbortError'
+                ) {
+                    return;
+                }
+
+                setPhase('error');
+            });
+
+        return () => controller.abort();
+    }, [sheet]);
+
+    return (
+        <Sheet
+            open={sheet !== null}
+            onOpenChange={(open) => !open && onClose()}
+        >
+            <SheetContent side="right" className="overflow-y-auto sm:max-w-md">
+                <SheetHeader>
+                    <SheetTitle>
+                        {sheet?.kind === 'options' ? 'Опции' : 'Характеристики'}
+                    </SheetTitle>
+                    <SheetDescription>{sheet?.title}</SheetDescription>
+                </SheetHeader>
+                <div className="flex flex-col gap-4 px-4 pb-6">
+                    {phase === 'error' && (
+                        <p className="text-sm text-muted-foreground">
+                            Не удалось загрузить данные.
+                        </p>
+                    )}
+                    {phase === 'loading' && (
+                        <p className="text-sm text-muted-foreground">
+                            Загрузка…
+                        </p>
+                    )}
+                    {phase === 'ready' && sections.length === 0 && (
+                        <p className="text-sm text-muted-foreground">
+                            Для этой позиции в каталоге ничего нет.
+                        </p>
+                    )}
+                    {sections.map((section) => (
+                        <section
+                            key={section.group}
+                            className="flex flex-col gap-2"
+                        >
+                            <h3 className="text-sm font-medium">
+                                {section.group}
+                            </h3>
+                            <ul className="flex flex-col gap-1 text-sm">
+                                {section.items.map((item) => (
+                                    <li
+                                        key={item.name ?? item.label}
+                                        className="flex justify-between gap-3"
+                                    >
+                                        <span>{item.name ?? item.label}</span>
+                                        {item.value && (
+                                            <span className="text-muted-foreground">
+                                                {item.value}
+                                            </span>
+                                        )}
+                                        {item.availability === 'optional' && (
+                                            <span className="text-muted-foreground">
+                                                опция
+                                            </span>
+                                        )}
+                                    </li>
+                                ))}
+                            </ul>
+                        </section>
+                    ))}
+                </div>
+            </SheetContent>
+        </Sheet>
     );
 }
 

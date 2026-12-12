@@ -1,5 +1,6 @@
 import { Car } from 'lucide-react';
 import { useState } from 'react';
+import { DirectionShot } from '@/components/catalog/direction-shot';
 import { Carousel, carouselSettings } from '@/blocks/carousel';
 import { ButtonPreview, Container } from '@/blocks/official-blocks';
 import { useBlockRenderContext, useVehicleHref } from '@/blocks/render-context';
@@ -144,7 +145,12 @@ export function VehicleCard({
                         className="size-full object-contain"
                     />
                 ) : (
-                    <Car className="size-10 text-neutral-400" aria-hidden />
+                    <DirectionShot
+                        url={null}
+                        label={vehicle.title}
+                        angle={vehicle.media.primary_angle ?? null}
+                        className="size-full border-0 bg-transparent"
+                    />
                 )}
             </div>
             <div className="flex flex-1 flex-col gap-3 p-5">

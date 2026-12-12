@@ -97,7 +97,7 @@ test('platform admin prepares series photos, dealer adds a priced vehicle with t
         .getByRole('button', { name: 'IV Рестайлинг, Седан', exact: true })
         .click();
     await expect(
-        page.getByRole('heading', { name: 'Фото', level: 2 }),
+        page.getByRole('heading', { name: 'Направление и цвета', level: 2 }),
     ).toBeVisible();
     await expect(page.getByRole('checkbox').first()).toBeChecked();
     await page.getByRole('button', { name: 'Далее' }).click();
