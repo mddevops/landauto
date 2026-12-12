@@ -4,6 +4,7 @@ import {
     Car,
     CarFront,
     Code,
+    CreditCard,
     Images,
     KeyRound,
     LayoutGrid,
@@ -38,6 +39,7 @@ import { index as licensesIndex } from '@/routes/platform/licenses';
 import { index as catalogAccessIndex } from '@/routes/platform/catalog-access';
 import { index as platformMarketplaceIndex } from '@/routes/platform/marketplace';
 import { edit as platformSettingsEdit } from '@/routes/platform/settings';
+import { edit as workspaceSettings } from '@/routes/workspace/settings';
 import { index as platformTemplatesIndex } from '@/routes/platform/templates';
 import { index as teamIndex } from '@/routes/workspace/team';
 import { index as stockIndex } from '@/routes/workspace/stock';
@@ -51,19 +53,10 @@ export function AppSidebar() {
 
     const workspaceItems: NavItem[] = [
         { title: 'Сайты', href: dashboard(), icon: LayoutGrid },
-        ...(permissions.includes('view_integrations')
-            ? [
-                  {
-                      title: 'Интеграции',
-                      href: integrationsIndex(),
-                      icon: Plug,
-                  },
-              ]
-            : []),
         ...(permissions.includes('manage_workspace_vehicle_library')
             ? [
                   {
-                      title: 'Библиотека автомобилей',
+                      title: 'Каталог автомобилей',
                       href: vehicleLibraryIndex(),
                       icon: CarFront,
                       matchPrefix: true,
@@ -85,6 +78,24 @@ export function AppSidebar() {
             : []),
         ...(permissions.includes('manage_members')
             ? [{ title: 'Команда', href: teamIndex(), icon: Users }]
+            : []),
+        ...(permissions.includes('edit_workspace')
+            ? [
+                  {
+                      title: 'Тариф',
+                      href: workspaceSettings(),
+                      icon: CreditCard,
+                  },
+              ]
+            : []),
+        ...(permissions.includes('view_integrations')
+            ? [
+                  {
+                      title: 'Интеграции',
+                      href: integrationsIndex(),
+                      icon: Plug,
+                  },
+              ]
             : []),
     ];
 

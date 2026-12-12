@@ -104,12 +104,12 @@ export default function WorkspaceVehicles({
 
     return (
         <>
-            <Head title="Каталог" />
+            <Head title="Каталог автомобилей" />
             <main className="flex min-w-0 flex-1 flex-col gap-6 p-4 sm:p-6">
                 <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                     <div className="space-y-1">
                         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-                            Каталог
+                            Каталог автомобилей
                         </h1>
                         <p className="max-w-2xl text-sm text-muted-foreground">
                             Ваши автомобили с фото, комплектациями и ценами.
@@ -623,7 +623,7 @@ function TargetMenu({
 
 WorkspaceVehicles.layout = {
     breadcrumbs: [
-        { title: 'Все сайты', href: dashboard() },
-        { title: 'Каталог', href: index() },
+        { title: 'Сайты', href: dashboard() },
+        { title: 'Каталог автомобилей', href: index() },
     ],
 };

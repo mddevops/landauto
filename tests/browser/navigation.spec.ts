@@ -165,7 +165,7 @@ test(
             .click();
         await expect(page).toHaveURL('/dashboard');
         await expect(
-            page.getByRole('heading', { level: 1, name: 'Все сайты' }),
+            page.getByRole('heading', { level: 1, name: 'Сайты' }),
         ).toBeVisible();
     },
 );
@@ -216,7 +216,7 @@ test('admin site navigation includes leads and settings but not workspace settin
         admin
             .getByRole('navigation', { name: 'Навигация по пространству' })
             .getByRole('link'),
-    ).toHaveText(['Сайты', 'Интеграции', 'Склад', 'Команда']);
+    ).toHaveText(['Сайты', 'Склад', 'Команда', 'Интеграции']);
 
     await admin
         .getByRole('link', {

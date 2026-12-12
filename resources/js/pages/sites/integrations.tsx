@@ -182,5 +182,5 @@ export default function SiteIntegrations({
 }
 
 SiteIntegrations.layout = {
-    breadcrumbs: [{ title: 'Все сайты', href: dashboard() }],
+    breadcrumbs: [{ title: 'Сайты', href: dashboard() }],
 };

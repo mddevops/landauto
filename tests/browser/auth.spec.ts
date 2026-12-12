@@ -145,7 +145,7 @@ test('user can log in with the keyboard and reach the dashboard', async ({
     await page.keyboard.press('Enter');
 
     await expect(page).toHaveURL('/dashboard');
-    await expect(page).toHaveTitle('Все сайты - Landflow');
+    await expect(page).toHaveTitle('Сайты - Landflow');
 });
 
 test(

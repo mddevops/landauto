@@ -582,5 +582,5 @@ export default function Domains({
 }
 
 Domains.layout = {
-    breadcrumbs: [{ title: 'Все сайты', href: dashboard() }],
+    breadcrumbs: [{ title: 'Сайты', href: dashboard() }],
 };

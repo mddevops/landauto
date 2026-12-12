@@ -277,5 +277,5 @@ export default function SiteStockShow({ site, listing, can }: Props) {
 }
 
 SiteStockShow.layout = {
-    breadcrumbs: [{ title: 'Все сайты', href: dashboard() }],
+    breadcrumbs: [{ title: 'Сайты', href: dashboard() }],
 };

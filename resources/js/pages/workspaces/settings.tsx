@@ -29,14 +29,14 @@ export default function WorkspaceSettings({
 }: WorkspaceSettingsProps) {
     return (
         <>
-            <Head title="Настройки пространства" />
+            <Head title="Тариф" />
             <main className="flex min-w-0 flex-1 flex-col gap-6 p-4 sm:p-6">
                 <header className="min-w-0 space-y-1">
                     <p className="text-sm text-muted-foreground">
                         Рабочее пространство
                     </p>
                     <h1 className="text-2xl font-semibold tracking-tight break-words sm:text-3xl">
-                        Настройки пространства
+                        Тариф
                     </h1>
                 </header>
 
@@ -126,7 +126,7 @@ export default function WorkspaceSettings({
 
 WorkspaceSettings.layout = {
     breadcrumbs: [
-        { title: 'Все сайты', href: dashboard() },
-        { title: 'Настройки пространства', href: edit() },
+        { title: 'Сайты', href: dashboard() },
+        { title: 'Тариф', href: edit() },
     ],
 };

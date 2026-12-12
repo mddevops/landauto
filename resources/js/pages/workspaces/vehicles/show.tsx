@@ -87,7 +87,7 @@ export default function ShowWorkspaceVehicle({
 
     return (
         <>
-            <Head title={`${vehicle.title} — Каталог`} />
+            <Head title={`${vehicle.title} — Каталог автомобилей`} />
             <main className="flex min-w-0 flex-1 flex-col gap-6 p-4 sm:p-6">
                 <header className="flex flex-col gap-4 lg:flex-row lg:items-center">
                     <CatalogImage
@@ -514,7 +514,7 @@ function CollectionsDialog({
 
 ShowWorkspaceVehicle.layout = {
     breadcrumbs: [
-        { title: 'Все сайты', href: dashboard() },
-        { title: 'Каталог', href: index() },
+        { title: 'Сайты', href: dashboard() },
+        { title: 'Каталог автомобилей', href: index() },
     ],
 };

@@ -126,5 +126,5 @@ export default function VehiclesIndex({
 }
 
 VehiclesIndex.layout = {
-    breadcrumbs: [{ title: 'Все сайты', href: dashboard() }],
+    breadcrumbs: [{ title: 'Сайты', href: dashboard() }],
 };

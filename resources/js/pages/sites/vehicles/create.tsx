@@ -42,5 +42,5 @@ export default function CreateVehicle({
 }
 
 CreateVehicle.layout = {
-    breadcrumbs: [{ title: 'Все сайты', href: dashboard() }],
+    breadcrumbs: [{ title: 'Сайты', href: dashboard() }],
 };

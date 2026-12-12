@@ -113,5 +113,5 @@ export default function SiteStockCreate({ site, vehicles }: Props) {
 }
 
 SiteStockCreate.layout = {
-    breadcrumbs: [{ title: 'Все сайты', href: dashboard() }],
+    breadcrumbs: [{ title: 'Сайты', href: dashboard() }],
 };

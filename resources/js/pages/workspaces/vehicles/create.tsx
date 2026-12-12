@@ -19,7 +19,9 @@ export default function CreateWorkspaceVehicle({
             <Head title="Добавить в Каталог" />
             <main className="flex min-w-0 flex-1 flex-col">
                 <header className="space-y-1 px-4 pt-4 sm:px-6 sm:pt-6">
-                    <p className="text-sm text-muted-foreground">Каталог</p>
+                    <p className="text-sm text-muted-foreground">
+                        Каталог автомобилей
+                    </p>
                     <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
                         Добавить автомобиль
                     </h1>
@@ -40,7 +42,7 @@ export default function CreateWorkspaceVehicle({
 
 CreateWorkspaceVehicle.layout = {
     breadcrumbs: [
-        { title: 'Все сайты', href: dashboard() },
-        { title: 'Каталог', href: index() },
+        { title: 'Сайты', href: dashboard() },
+        { title: 'Каталог автомобилей', href: index() },
     ],
 };

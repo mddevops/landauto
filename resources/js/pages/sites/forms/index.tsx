@@ -170,5 +170,5 @@ function CreateFormDialog({ sitePublicId }: { sitePublicId: string }) {
 }
 
 FormsIndex.layout = {
-    breadcrumbs: [{ title: 'Все сайты', href: dashboard() }],
+    breadcrumbs: [{ title: 'Сайты', href: dashboard() }],
 };

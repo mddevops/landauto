@@ -76,7 +76,7 @@ export default function CreateWorkspace({
 
 CreateWorkspace.layout = {
     breadcrumbs: [
-        { title: 'Все сайты', href: dashboard() },
+        { title: 'Сайты', href: dashboard() },
         { title: 'Новое пространство', href: create() },
     ],
 };

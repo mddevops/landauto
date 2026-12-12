@@ -105,7 +105,7 @@ export default function PlatformUsers({
 
 PlatformUsers.layout = {
     breadcrumbs: [
-        { title: 'Все сайты', href: dashboard() },
+        { title: 'Сайты', href: dashboard() },
         { title: 'Пользователи', href: '/platform/users' },
     ],
 };

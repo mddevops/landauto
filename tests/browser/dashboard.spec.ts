@@ -10,11 +10,11 @@ test(
         const response = await page.goto('/dashboard');
 
         expect(response?.status()).toBe(200);
-        await expect(page).toHaveTitle('Все сайты - Landflow');
+        await expect(page).toHaveTitle('Сайты - Landflow');
         await expect(
             page
                 .getByRole('navigation', { name: 'Навигационная цепочка' })
-                .getByText('Все сайты'),
+                .getByText('Сайты'),
         ).toBeVisible();
         await expectNoHorizontalOverflow(page);
 
@@ -74,7 +74,7 @@ test('empty dashboard shows workspace context and create site CTA', async ({
         `Пространство: ${users.member.workspaces[0]}`,
     );
     await expect(
-        page.getByRole('heading', { level: 1, name: 'Все сайты' }),
+        page.getByRole('heading', { level: 1, name: 'Сайты' }),
     ).toBeVisible();
     await expect(
         page.getByRole('heading', { name: 'Создайте свой первый сайт.' }),
