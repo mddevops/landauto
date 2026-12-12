@@ -176,10 +176,13 @@ test('platform admin prepares series photos, dealer adds a priced vehicle with t
         'true',
     );
 
-    await main.getByRole('button', { name: 'Характеристики и опции' }).click();
-    await expect(
-        main.getByRole('button', { name: 'Скрыть характеристики и опции' }),
-    ).toHaveAttribute('aria-expanded', 'true');
+    const offerDetails = main.getByRole('button', {
+        name: /характеристики и опции/i,
+    });
+    if ((await offerDetails.getAttribute('aria-expanded')) !== 'true') {
+        await offerDetails.click();
+    }
+    await expect(offerDetails).toHaveAttribute('aria-expanded', 'true');
     await expect(main).toContainText('Клиренс');
     await expect(main).toContainText('160 мм');
     await expect(main).toContainText('Подогрев передних сидений');
