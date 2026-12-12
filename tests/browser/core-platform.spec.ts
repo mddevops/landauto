@@ -67,6 +67,8 @@ test('owner logs in, creates a multi-page Site and another Workspace cannot see 
     ).toContainText('Выберите блок, чтобы увидеть его свойства.');
     await expectNoHorizontalOverflow(page);
 
+    await page.getByRole('link', { name: 'Назад к сайту' }).click();
+    await expect(page).toHaveURL(/\/sites\/[^/]+$/);
     await page.getByRole('link', { name: 'Сайты', exact: true }).click();
     await expect(page).toHaveURL('/dashboard');
     await expect(page.getByTestId('dashboard-workspace')).toHaveText(
