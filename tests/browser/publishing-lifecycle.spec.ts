@@ -426,11 +426,16 @@ test('full publishing lifecycle: draft, preview, publish, isolation, blocked pub
     );
 
     await visitor
-        .getByRole('button', { name: 'Подробнее', expanded: false })
+        .getByRole('button', {
+            name: 'Характеристики и опции',
+            expanded: false,
+        })
         .first()
         .click();
     await expect(
-        visitor.getByRole('button', { name: 'Скрыть подробности' }),
+        visitor.getByRole('button', {
+            name: 'Скрыть характеристики и опции',
+        }),
     ).toHaveAttribute('aria-expanded', 'true');
     await expect(
         visitor.getByText('Модификация 1.5 CVT (150 л.с.)'),

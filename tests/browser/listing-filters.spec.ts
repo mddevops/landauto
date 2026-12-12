@@ -32,13 +32,14 @@ test('published catalog listing filters by price query and can be cleared', asyn
         .click();
     await page.getByRole('button', { name: 'Добавить цвет' }).click();
     const dialog = page.getByRole('dialog', { name: 'Новый цвет' });
-    await dialog.getByLabel('Название цвета').fill('Белый');
+    const colorName = `Белый фильтр ${Date.now().toString(36)}`;
+    await dialog.getByLabel('Название цвета').fill(colorName);
     await dialog
         .getByRole('textbox', { name: 'Образец цвета' })
         .fill('#ffffff');
     await dialog.getByRole('button', { name: 'Сохранить' }).click();
     await expect(dialog).toBeHidden();
-    const color = page.getByRole('article', { name: 'Цвет Белый' });
+    const color = page.getByRole('article', { name: `Цвет ${colorName}` });
     await color
         .getByRole('figure')
         .filter({ hasText: '3/4, смотрит влево' })

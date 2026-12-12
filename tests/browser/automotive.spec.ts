@@ -176,9 +176,11 @@ test('platform admin prepares series photos, dealer adds a priced vehicle with t
         'true',
     );
 
-    await main.getByRole('button', { name: 'Подробнее' }).click();
+    await main
+        .getByRole('button', { name: 'Характеристики и опции' })
+        .click();
     await expect(
-        main.getByRole('button', { name: 'Скрыть подробности' }),
+        main.getByRole('button', { name: 'Скрыть характеристики и опции' }),
     ).toHaveAttribute('aria-expanded', 'true');
     await expect(main).toContainText('Клиренс');
     await expect(main).toContainText('160 мм');
