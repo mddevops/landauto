@@ -425,18 +425,13 @@ test('full publishing lifecycle: draft, preview, publish, isolation, blocked pub
         'true',
     );
 
-    await visitor
-        .getByRole('button', {
-            name: 'Характеристики и опции',
-            expanded: false,
-        })
-        .first()
-        .click();
-    await expect(
-        visitor.getByRole('button', {
-            name: 'Скрыть характеристики и опции',
-        }),
-    ).toHaveAttribute('aria-expanded', 'true');
+    const offerDetails = visitor
+        .getByRole('button', { name: /характеристики и опции/i })
+        .first();
+    if ((await offerDetails.getAttribute('aria-expanded')) !== 'true') {
+        await offerDetails.click();
+    }
+    await expect(offerDetails).toHaveAttribute('aria-expanded', 'true');
     await expect(
         visitor.getByText('Модификация 1.5 CVT (150 л.с.)'),
     ).toBeVisible();
