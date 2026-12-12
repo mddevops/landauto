@@ -176,9 +176,7 @@ test('platform admin prepares series photos, dealer adds a priced vehicle with t
         'true',
     );
 
-    await main
-        .getByRole('button', { name: 'Характеристики и опции' })
-        .click();
+    await main.getByRole('button', { name: 'Характеристики и опции' }).click();
     await expect(
         main.getByRole('button', { name: 'Скрыть характеристики и опции' }),
     ).toHaveAttribute('aria-expanded', 'true');
