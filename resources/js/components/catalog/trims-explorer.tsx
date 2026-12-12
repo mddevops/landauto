@@ -34,12 +34,18 @@ export function TrimsExplorer({
     options,
     characteristics,
     renderEquipment,
+    renderEquipmentLead,
+    renderTrimLead,
     emptyText = 'У этого кузова пока нет модификаций в каталоге.',
 }: {
     trims: Trim[];
     options: OptionSection[];
     characteristics?: CharacteristicSection[];
     renderEquipment?: (equipment: TrimEquipment, trim: Trim) => ReactNode;
+    /** Control before the equipment name, e.g. a checkbox. */
+    renderEquipmentLead?: (equipment: TrimEquipment, trim: Trim) => ReactNode;
+    /** Control before the modification title, e.g. «select all trims». */
+    renderTrimLead?: (trim: Trim) => ReactNode;
     emptyText?: string;
 }) {
     const [details, setDetails] = useState<DetailsState>(null);
@@ -80,21 +86,26 @@ export function TrimsExplorer({
                         aria-label={trim.label}
                     >
                         <div className="flex flex-col gap-2 border-b px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="flex min-w-0 flex-col gap-1">
-                                <h3 className="font-semibold">{trim.label}</h3>
-                                <div className="flex flex-wrap gap-1">
-                                    {trim.specs.map((spec) => (
-                                        <Badge
-                                            key={spec.label}
-                                            variant="outline"
-                                            className="font-normal"
-                                        >
-                                            <span className="text-muted-foreground">
-                                                {spec.label}:
-                                            </span>
-                                            {spec.value}
-                                        </Badge>
-                                    ))}
+                            <div className="flex min-w-0 items-start gap-3">
+                                {renderTrimLead?.(trim)}
+                                <div className="flex min-w-0 flex-col gap-1">
+                                    <h3 className="font-semibold">
+                                        {trim.label}
+                                    </h3>
+                                    <div className="flex flex-wrap gap-1">
+                                        {trim.specs.map((spec) => (
+                                            <Badge
+                                                key={spec.label}
+                                                variant="outline"
+                                                className="font-normal"
+                                            >
+                                                <span className="text-muted-foreground">
+                                                    {spec.label}:
+                                                </span>
+                                                {spec.value}
+                                            </Badge>
+                                        ))}
+                                    </div>
                                 </div>
                             </div>
                             {characteristics !== undefined && (
@@ -123,7 +134,8 @@ export function TrimsExplorer({
                                     key={equipment.key}
                                     className="flex flex-col gap-2 px-4 py-2.5 sm:flex-row sm:items-center"
                                 >
-                                    <div className="flex min-w-0 flex-1 items-center gap-2">
+                                    <div className="flex min-w-0 flex-1 items-center gap-3">
+                                        {renderEquipmentLead?.(equipment, trim)}
                                         <span className="truncate font-medium">
                                             {equipment.name}
                                         </span>

@@ -7,7 +7,7 @@ import {
     Trash2,
 } from 'lucide-react';
 import { useState } from 'react';
-import { CatalogImage } from '@/components/catalog/catalog-grids';
+import { placeholderUrl } from '@/components/catalog/direction-shot';
 import { ConfirmDialog } from '@/components/catalog/photo-parts';
 import {
     offerPayload,
@@ -15,6 +15,7 @@ import {
 } from '@/components/catalog/trim-offer-picker';
 import type { OfferPrices } from '@/components/catalog/trim-offer-picker';
 import { VehiclePhotosEditor } from '@/components/catalog/vehicle-photos-editor';
+import { seriesYears } from '@/components/catalog/wizard-form';
 import InputError from '@/components/input-error';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -31,6 +32,13 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { VehicleTextForm } from '@/components/vehicles/vehicle-text-form';
@@ -90,10 +98,10 @@ export default function ShowWorkspaceVehicle({
             <Head title={`${vehicle.title} — Каталог автомобилей`} />
             <main className="flex min-w-0 flex-1 flex-col gap-6 p-4 sm:p-6">
                 <header className="flex flex-col gap-4 lg:flex-row lg:items-center">
-                    <CatalogImage
-                        src={vehicle.catalog?.image ?? null}
+                    <img
+                        src={headerPhoto(vehicle)}
                         alt=""
-                        className="aspect-[16/10] w-full shrink-0 rounded-xl bg-muted object-cover sm:w-48"
+                        className="aspect-[16/10] w-full shrink-0 rounded-xl border bg-muted/60 object-contain sm:w-48"
                     />
                     <div className="min-w-0 flex-1 space-y-2">
                         <div className="flex flex-wrap items-center gap-2">
@@ -101,7 +109,7 @@ export default function ShowWorkspaceVehicle({
                                 {vehicle.title}
                             </h1>
                             {!vehicle.status && (
-                                <Badge variant="secondary">В архиве</Badge>
+                                <Badge variant="secondary">Черновик</Badge>
                             )}
                         </div>
                         {vehicle.catalog && (
@@ -115,6 +123,7 @@ export default function ShowWorkspaceVehicle({
                                     .join(' · ')}
                             </p>
                         )}
+                        <YearField vehicle={vehicle} />
                         <CollectionBadges
                             ids={vehicle.collections}
                             collections={collections}
@@ -141,7 +150,7 @@ export default function ShowWorkspaceVehicle({
                             ) : (
                                 <ArchiveRestore aria-hidden="true" />
                             )}
-                            {vehicle.status ? 'В архив' : 'Из архива'}
+                            {vehicle.status ? 'В черновик' : 'Опубликовать'}
                         </Button>
                         <ConfirmDialog
                             title="Удалить автомобиль из Каталога?"
@@ -221,6 +230,68 @@ export default function ShowWorkspaceVehicle({
                 </Tabs>
             </main>
         </>
+    );
+}
+
+/** The vehicle's own first photo, else the stand-in of its direction; never the catalog cover. */
+function headerPhoto(vehicle: VehicleDetail): string {
+    for (const color of vehicle.colors) {
+        const shot =
+            color.photos.find(
+                (photo) => photo.angle === vehicle.primary_angle,
+            ) ?? color.photos[0];
+
+        if (shot) {
+            return shot.url;
+        }
+    }
+
+    return vehicle.gallery[0]?.url ?? placeholderUrl(vehicle.primary_angle);
+}
+
+const NO_YEAR = 'none';
+
+function YearField({ vehicle }: { vehicle: VehicleDetail }) {
+    const years = vehicle.catalog ? seriesYears(vehicle.catalog) : [];
+
+    if (years.length === 0 && vehicle.year === null) {
+        return null;
+    }
+
+    // A saved year outside the current production range stays selectable.
+    const options =
+        vehicle.year !== null && !years.includes(vehicle.year)
+            ? [vehicle.year, ...years]
+            : years;
+
+    return (
+        <div className="flex items-center gap-2">
+            <Label htmlFor="vehicle-year" className="text-muted-foreground">
+                Год выпуска
+            </Label>
+            <Select
+                value={vehicle.year === null ? NO_YEAR : String(vehicle.year)}
+                onValueChange={(value) =>
+                    router.patch(
+                        update.url(vehicle.public_id),
+                        { year: value === NO_YEAR ? null : Number(value) },
+                        { preserveScroll: true },
+                    )
+                }
+            >
+                <SelectTrigger id="vehicle-year" size="sm" className="w-32">
+                    <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value={NO_YEAR}>Не указан</SelectItem>
+                    {options.map((year) => (
+                        <SelectItem key={year} value={String(year)}>
+                            {year}
+                        </SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
+        </div>
     );
 }
 

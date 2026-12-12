@@ -122,6 +122,36 @@ final class VehiclePhotos
         return $this->persist($photo, (string) MediaDisk::get($photo->path));
     }
 
+    /**
+     * Customer's own colours from the add-vehicle wizard: a name, an optional swatch and one photo
+     * in the vehicle's direction. A colour lands at its wished position among all colours (1 = first,
+     * the first colour gives the vehicle its main photo); the rest keep their order.
+     *
+     * @param  list<array{name: string, hex: string|null, position: int|null, photo: UploadedFile}>  $custom
+     */
+    public function addCustomColors(WorkspaceVehicle|SiteVehicle $vehicle, array $custom, ?MediaAngle $angle): void
+    {
+        if ($custom === []) {
+            return;
+        }
+
+        $angle ??= MediaAngle::PREFERRED;
+        $order = $vehicle->colors()->pluck('id')->map(fn ($id): int => (int) $id)->all();
+        $queue = $custom;
+        usort($queue, fn (array $a, array $b): int => ($a['position'] ?? PHP_INT_MAX) <=> ($b['position'] ?? PHP_INT_MAX));
+
+        foreach ($queue as $item) {
+            $color = $this->addColor($vehicle, $item['name'], $item['hex']);
+            $this->upload($vehicle, $item['photo'], $color, $angle);
+            $at = $item['position'] === null ? count($order) : max(0, min(count($order), $item['position'] - 1));
+            array_splice($order, $at, 0, [(int) $color->id]);
+        }
+
+        foreach ($order as $index => $id) {
+            $vehicle->colors()->whereKey($id)->update(['sort_order' => $index + 1]);
+        }
+    }
+
     public function addColor(WorkspaceVehicle|SiteVehicle $vehicle, string $name, ?string $swatch): VehicleColor
     {
         return $this->newColor($vehicle, $name, $swatch, ((int) $vehicle->colors()->max('sort_order')) + 1);

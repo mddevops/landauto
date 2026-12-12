@@ -66,18 +66,38 @@ function CarSilhouette({ facing }: { facing: 'left' | 'front' | 'right' }) {
     );
 }
 
-/** Photo of one chosen direction, or a gray car when that colour has no shot. */
+/** Stand-in photos for vehicles without their own shots, one per direction. */
+const ANGLE_PLACEHOLDERS: Record<string, string> = {
+    side_left: '/images/placeholder/left.webp',
+    front_3_4_left: '/images/placeholder/left_45.webp',
+    front: '/images/placeholder/ahead.webp',
+    front_3_4_right: '/images/placeholder/right_45.webp',
+    side_right: '/images/placeholder/right.webp',
+};
+
+export function placeholderUrl(angle: string | null | undefined): string {
+    return ANGLE_PLACEHOLDERS[angle ?? ''] ?? ANGLE_PLACEHOLDERS.front_3_4_left;
+}
+
+/**
+ * Photo of one chosen direction. Without a shot: the stand-in photo of that direction when
+ * `placeholder` is set, else a gray car.
+ */
 export function DirectionShot({
     url,
     label,
     angle,
     className,
+    placeholder = false,
 }: {
     url: string | null;
     label: string;
     angle: string | null;
     className?: string;
+    placeholder?: boolean;
 }) {
+    const src = url ?? (placeholder ? placeholderUrl(angle) : null);
+
     return (
         <span
             className={cn(
@@ -86,9 +106,9 @@ export function DirectionShot({
             )}
             title={url ? label : `${label}: нет фото`}
         >
-            {url ? (
+            {src ? (
                 <img
-                    src={url}
+                    src={src}
                     alt={label}
                     loading="lazy"
                     className="size-full object-contain"

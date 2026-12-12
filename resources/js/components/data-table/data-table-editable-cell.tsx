@@ -43,6 +43,8 @@ function getCellEditor<TData extends object>(
 export function DataTableCellContent<TData extends object>(
     props: CellProps<TData>,
 ) {
+    // React Compiler would cache the rendered cell: a checkbox cell must follow the selection.
+    'use no memo';
     const editor = getCellEditor(props.table, props.cell);
     if (editor) return <DataTableEditableCell {...props} editor={editor} />;
     return (

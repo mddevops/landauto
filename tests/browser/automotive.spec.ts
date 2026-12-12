@@ -102,6 +102,12 @@ test('platform admin prepares series photos, dealer adds a priced vehicle with t
     await expect(page.getByRole('checkbox').first()).toBeChecked();
     await page.getByRole('button', { name: 'Далее' }).click();
 
+    // Every trim is taken by default; keep only Comfort.
+    const everything = page.getByRole('checkbox', {
+        name: 'Все модификации и комплектации',
+    });
+    await expect(everything).toBeChecked();
+    await everything.uncheck();
     await page
         .getByRole('checkbox', { name: 'Выбрать комплектацию Comfort' })
         .check();

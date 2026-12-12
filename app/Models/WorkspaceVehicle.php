@@ -28,6 +28,7 @@ use LogicException;
  * @property string $public_id
  * @property int $workspace_id
  * @property string $catalog_series_ref
+ * @property int|null $year
  * @property string|null $custom_name
  * @property string|null $custom_description
  * @property MediaAngle|null $primary_angle
@@ -36,7 +37,7 @@ use LogicException;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['custom_name', 'custom_description', 'primary_angle', 'status', 'sort_order'])]
+#[Fillable(['year', 'custom_name', 'custom_description', 'primary_angle', 'status', 'sort_order'])]
 #[Hidden(['id', 'workspace_id'])]
 class WorkspaceVehicle extends Model
 {
@@ -48,7 +49,7 @@ class WorkspaceVehicle extends Model
      */
     protected function casts(): array
     {
-        return ['status' => 'boolean', 'sort_order' => 'integer', 'primary_angle' => MediaAngle::class];
+        return ['year' => 'integer', 'status' => 'boolean', 'sort_order' => 'integer', 'primary_angle' => MediaAngle::class];
     }
 
     protected static function booted(): void

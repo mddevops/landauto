@@ -68,6 +68,8 @@ function DataTableCard<TData extends object>({
 }: Omit<DataTableCardsProps<TData>, 'className' | 'isLoading'> & {
     row: DataTableRow<TData>;
 }) {
+    // Cells read the table state (selection): keep them out of the React Compiler's cache.
+    'use no memo';
     const end = row.getEndVisibleCells();
     const cells = [
         ...row.getStartVisibleCells(),

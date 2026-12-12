@@ -17,6 +17,13 @@ alwaysApply: true
 - Never perform production deploy/DNS/billing/destructive production actions without explicit approval.
 - Never force-push.
 
+## Glossary (shared terms)
+
+- **LF Table** («Таблица Landflow», «такая же таблица», «как в Каталоге») = the standard data table of
+  `resources/js/components/catalog/vehicles-table.tsx`: tablecn-style toolbar (search, faceted filters,
+  sort, icon-only cards/table toggle), selection bar, table or 3-column cards, compact footer pagination.
+  Read `.cursor/rules/60-lf-table.mdc` before building any list/table.
+
 ## Lean execution
 
 For backlog work, follow `.cursor/rules/90-agent-workflow.mdc` and `docs/automation/AUTONOMOUS_WORKFLOW.md`.

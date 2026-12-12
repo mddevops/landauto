@@ -35,6 +35,11 @@ export interface DataTablePaginationProps<TData extends object> extends Omit<
     messages?: TableMessages;
     /** Page buttons between the arrows, ellipses included. */
     slots?: number;
+    /**
+     * Compact footer: count on the left; rows per page, «Page N of M» and four arrow buttons on
+     * the right. It is always shown, even when everything fits on one page.
+     */
+    compact?: boolean;
 }
 
 /**
@@ -45,6 +50,7 @@ export function DataTablePagination<TData extends object>({
     table,
     messages = enTableMessages,
     slots = 7,
+    compact = false,
     className,
     ...props
 }: DataTablePaginationProps<TData>) {
@@ -52,6 +58,116 @@ export function DataTablePagination<TData extends object>({
     const navProps = useKeepFocusInPagination(state.page);
     if (state.isEmpty) return null;
     const { pagination: labels, counts } = messages;
+
+    if (compact) {
+        return (
+            <div
+                data-slot="data-table-pagination"
+                className={cn(
+                    'flex flex-col-reverse items-center justify-between gap-4 text-sm sm:flex-row',
+                    className,
+                )}
+                {...props}
+            >
+                <p className="flex-1 text-muted-foreground tabular-nums">
+                    {state.selectedCount > 0
+                        ? counts.selected(
+                              state.selectedCount,
+                              state.pageRowCount,
+                          )
+                        : state.rowCount !== undefined &&
+                          counts.rows(state.rowCount)}
+                </p>
+                <nav
+                    {...navProps}
+                    aria-label={labels.label}
+                    className="flex flex-wrap items-center justify-end gap-x-6 gap-y-2 outline-none"
+                >
+                    <div className="flex items-center gap-2">
+                        <span
+                            aria-hidden
+                            className="font-medium whitespace-nowrap"
+                        >
+                            {labels.rowsPerPage}
+                        </span>
+                        <Select
+                            value={String(state.pageSize)}
+                            onValueChange={(value) => {
+                                const pageSize = Number(value);
+                                if (pageSize > 0 && pageSize !== state.pageSize)
+                                    table.setPagination({
+                                        pageIndex: 0,
+                                        pageSize,
+                                    });
+                            }}
+                        >
+                            <SelectTrigger
+                                size="sm"
+                                aria-label={labels.rowsPerPage}
+                                className="w-[4.5rem] tabular-nums"
+                            >
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent position="popper" align="end">
+                                {state.pageSizes.map((size) => (
+                                    <SelectItem key={size} value={String(size)}>
+                                        {counts.number(size)}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <span className="font-medium whitespace-nowrap tabular-nums">
+                        {counts.page(state.page, state.pageCount)}
+                    </span>
+                    <div className="flex items-center gap-2">
+                        <Button
+                            variant="outline"
+                            size="icon"
+                            className="hidden size-8 lg:flex"
+                            aria-label={labels.first}
+                            disabled={!state.hasPrevious}
+                            onClick={() => table.firstPage()}
+                        >
+                            <ChevronsLeftIcon className="rtl:rotate-180" />
+                        </Button>
+                        <Button
+                            variant="outline"
+                            size="icon"
+                            className="size-8"
+                            aria-label={labels.previous}
+                            disabled={!state.hasPrevious}
+                            onClick={() => table.previousPage()}
+                        >
+                            <ChevronLeftIcon className="rtl:rotate-180" />
+                        </Button>
+                        <Button
+                            variant="outline"
+                            size="icon"
+                            className="size-8"
+                            aria-label={labels.next}
+                            disabled={!state.hasNext}
+                            onClick={() => table.nextPage()}
+                        >
+                            <ChevronRightIcon className="rtl:rotate-180" />
+                        </Button>
+                        {state.pageCount !== undefined && (
+                            <Button
+                                variant="outline"
+                                size="icon"
+                                className="hidden size-8 lg:flex"
+                                aria-label={labels.last}
+                                disabled={!state.hasNext}
+                                onClick={() => table.lastPage()}
+                            >
+                                <ChevronsRightIcon className="rtl:rotate-180" />
+                            </Button>
+                        )}
+                    </div>
+                </nav>
+            </div>
+        );
+    }
 
     return (
         <div

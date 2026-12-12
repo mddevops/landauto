@@ -32,6 +32,7 @@ export default function CreateWorkspaceVehicle({
                     cancelHref={index.url()}
                     destination="в ваш Каталог; на сайты его можно скопировать потом"
                     withPrices
+                    withYear
                     collections={collections}
                     preselectedCollection={preselectedCollection}
                 />

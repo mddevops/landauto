@@ -27,6 +27,8 @@ export interface DataTableToolbarProps<TData extends object> extends Omit<
     /** Shows a reload button. */
     onRefresh?: () => void;
     isRefreshing?: boolean;
+    /** Shows the «Columns» button. Default: yes. */
+    columnsMenu?: boolean;
     /** Actions for the selected rows, in a bar floating over the table while some are. */
     selectionActions?: (rows: DataTableRow<TData>[]) => React.ReactNode;
     /** Editors by `meta.edit.type` for Bulk edit; pass the ones `DataTable` has. */
@@ -44,6 +46,7 @@ export function DataTableToolbar<TData extends object>({
     children,
     onRefresh,
     isRefreshing = false,
+    columnsMenu = true,
     selectionActions,
     cellEditors,
     className,
@@ -90,10 +93,12 @@ export function DataTableToolbar<TData extends object>({
                                 />
                             </Button>
                         )}
-                        <DataTableViewOptions
-                            table={table}
-                            messages={messages}
-                        />
+                        {columnsMenu && (
+                            <DataTableViewOptions
+                                table={table}
+                                messages={messages}
+                            />
+                        )}
                     </div>
                 </div>
             </div>

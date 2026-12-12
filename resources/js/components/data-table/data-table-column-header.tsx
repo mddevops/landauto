@@ -51,6 +51,8 @@ export function DataTableColumnHeader<TData extends object>({
     messages: TableMessages;
     canReorder: boolean;
 }) {
+    // The header cell (select all) reads the table state: keep it out of the React Compiler's cache.
+    'use no memo';
     const { column } = header;
     const label = getColumnLabel(column);
     const sorted = column.getIsSorted();

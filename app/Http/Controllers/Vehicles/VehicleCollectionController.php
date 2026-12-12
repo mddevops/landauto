@@ -27,6 +27,7 @@ class VehicleCollectionController extends Controller
 
         $collection = new VehicleCollection([
             'name' => $data['name'],
+            'icon' => $data['icon'],
             'sort_order' => ((int) $workspace->vehicleCollections()->max('sort_order')) + 1,
         ]);
         $collection->workspace()->associate($workspace)->save();
@@ -55,19 +56,24 @@ class VehicleCollectionController extends Controller
     }
 
     /**
-     * @return array{name: string}
+     * @return array{name: string, icon: string|null}
      */
     private function validated(Request $request, Workspace $workspace, ?VehicleCollection $ignore = null): array
     {
-        $request->merge(['name' => trim($request->string('name')->toString())]);
+        $icon = trim($request->string('icon')->toString());
+        $request->merge(['name' => trim($request->string('name')->toString()), 'icon' => $icon === '' ? null : $icon]);
 
-        /** @var array{name: string} */
-        return $request->validate([
+        /** @var array{name: string, icon?: string|null} $data */
+        $data = $request->validate([
             'name' => [
                 'required', 'string', 'max:100',
                 Rule::unique('vehicle_collections', 'name')->where('workspace_id', $workspace->id)->ignore($ignore?->id),
             ],
-        ], ['name.unique' => 'Подборка с таким названием уже есть.'], ['name' => 'Название подборки']);
+            // One emoji: short, no Latin letters, markup or path characters.
+            'icon' => ['nullable', 'string', 'max:16', 'regex:/^[^A-Za-z<>&"\'\/\\\\\s]+$/u'],
+        ], ['name.unique' => 'Подборка с таким названием уже есть.', 'icon.regex' => 'Выберите значок из списка.'], ['name' => 'Название подборки', 'icon' => 'Значок']);
+
+        return ['name' => $data['name'], 'icon' => $data['icon'] ?? null];
     }
 
     private function authorizeLibrary(): Workspace

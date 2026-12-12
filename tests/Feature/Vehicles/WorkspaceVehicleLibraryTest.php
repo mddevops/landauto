@@ -23,6 +23,7 @@ use App\Models\Workspace;
 use App\Models\WorkspaceVehicle;
 use App\Support\WorkspaceContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Concerns\CreatesCatalogMedia;
@@ -130,6 +131,57 @@ class WorkspaceVehicleLibraryTest extends TestCase
                 ->where('offers.0.price', '1500000')
                 ->where('sites.0.has_vehicle', false)
                 ->missing('sites.0.id'));
+    }
+
+    public function test_vehicle_year_must_fit_the_body_and_own_colours_are_ordered_with_one_photo_each(): void
+    {
+        $this->series->generation->update(['year_from' => 2022, 'year_to' => 2025]);
+        $white = $this->colorSet($this->series, 'Белый', [MediaAngle::FrontThreeQuarterLeft]);
+        $ref = (string) $this->series->ref();
+        $store = fn (array $data) => $this->as($this->owner)->post(route('workspace.vehicles.store'), ['series' => $ref, ...$data]);
+
+        $store(['year' => 2021])->assertSessionHasErrors('year');
+        $store(['year' => 2026])->assertSessionHasErrors('year');
+        $this->assertSame(0, WorkspaceVehicle::query()->count());
+
+        $store([
+            'year' => 2025,
+            'colors' => [$white->public_id],
+            'primary_angle' => MediaAngle::FrontThreeQuarterLeft->value,
+            'custom_colors' => [
+                ['name' => 'Мой зелёный', 'hex' => '#00AA55', 'position' => '1', 'photo' => UploadedFile::fake()->image('green.png', 400, 300)],
+                ['name' => 'Мой чёрный', 'hex' => '', 'position' => '', 'photo' => UploadedFile::fake()->image('black.png', 400, 300)],
+            ],
+        ])->assertSessionHasNoErrors();
+        $vehicle = WorkspaceVehicle::query()->sole();
+
+        $this->assertSame(2025, $vehicle->year);
+        $this->assertSame(['Мой зелёный', 'Белый', 'Мой чёрный'], $vehicle->colors()->pluck('name')->all());
+        $this->assertSame(['#00aa55', $white->swatch_hex, null], $vehicle->colors()->pluck('swatch_hex')->all());
+        $this->assertSame(3, $vehicle->photos()->count());
+        $this->assertSame(
+            [MediaAngle::FrontThreeQuarterLeft],
+            $vehicle->colors()->first()->photos()->get()->map(fn ($photo): MediaAngle => $photo->angle)->all(),
+        );
+
+        $store(['custom_colors' => [['name' => '', 'photo' => UploadedFile::fake()->image('a.png')]]])->assertSessionHasErrors('custom_colors.0.name');
+        $store(['custom_colors' => [['name' => 'Без фото']]])->assertSessionHasErrors('custom_colors.0.photo');
+        $store(['custom_colors' => [['name' => 'Плохой цвет', 'hex' => 'red', 'photo' => UploadedFile::fake()->image('a.png')]]])->assertSessionHasErrors('custom_colors.0.hex');
+        $store(['custom_colors' => [['name' => 'Документ', 'photo' => UploadedFile::fake()->create('a.pdf', 10, 'application/pdf')]]])->assertSessionHasErrors('custom_colors.0.photo');
+
+        $this->as($this->owner)
+            ->get(route('workspace.vehicles.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('vehicles.0.year', 2025)
+                ->where('vehicles.0.photo', fn (string $url): bool => $url !== '')
+                ->where('vehicles.0.swatches.0.name', 'Мой зелёный'));
+
+        $put = fn (?int $year) => $this->as($this->owner)->patch(route('workspace.vehicles.update', $vehicle->public_id), ['year' => $year]);
+        $put(2030)->assertSessionHasErrors('year');
+        $put(2023)->assertSessionHasNoErrors();
+        $this->assertSame(2023, $vehicle->fresh()?->year);
+        $put(null)->assertSessionHasNoErrors();
+        $this->assertNull($vehicle->fresh()?->year);
     }
 
     public function test_default_trims_are_replaced_and_validated(): void
@@ -253,6 +305,28 @@ class WorkspaceVehicleLibraryTest extends TestCase
         $this->as($this->owner)->post(route('workspace.vehicles.copy', $vehicle->public_id), ['site' => (string) $this->site->id])->assertSessionHasErrors('site');
 
         $this->assertSame(0, SiteVehicle::query()->count());
+    }
+
+    public function test_collection_keeps_an_emoji_icon_and_rejects_markup(): void
+    {
+        $store = fn (array $data) => $this->as($this->owner)->post(route('workspace.vehicles.collections.store'), $data);
+
+        $store(['name' => 'В наличии', 'icon' => '⭐'])->assertSessionHasNoErrors();
+        $store(['name' => 'Без значка', 'icon' => ''])->assertSessionHasNoErrors();
+        $store(['name' => 'Разметка', 'icon' => '<b>'])->assertSessionHasErrors('icon');
+        $store(['name' => 'Буквы', 'icon' => 'abc'])->assertSessionHasErrors('icon');
+        $store(['name' => 'Длинный', 'icon' => str_repeat('⭐', 17)])->assertSessionHasErrors('icon');
+
+        $starred = VehicleCollection::query()->where('name', 'В наличии')->sole();
+        $this->assertSame('⭐', $starred->icon);
+        $this->assertNull(VehicleCollection::query()->where('name', 'Без значка')->sole()->icon);
+
+        $this->as($this->owner)->patch(route('workspace.vehicles.collections.update', $starred->public_id), ['name' => 'Новинки', 'icon' => '🔥'])->assertSessionHasNoErrors();
+        $this->assertSame(['Новинки', '🔥'], [$starred->fresh()?->name, $starred->fresh()?->icon]);
+
+        $this->as($this->owner)->get(route('workspace.vehicles.index'))->assertInertia(
+            fn ($page) => $page->where('collections.0.icon', '🔥')->where('collections.0.vehicles_count', 0),
+        );
     }
 
     public function test_collections_are_unique_per_workspace_and_bulk_actions_work_on_own_vehicles(): void

@@ -18,11 +18,12 @@ use Illuminate\Support\Carbon;
  * @property string $public_id
  * @property int $workspace_id
  * @property string $name
+ * @property string|null $icon
  * @property int $sort_order
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'sort_order'])]
+#[Fillable(['name', 'icon', 'sort_order'])]
 #[Hidden(['id', 'workspace_id'])]
 class VehicleCollection extends Model
 {

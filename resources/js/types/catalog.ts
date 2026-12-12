@@ -15,6 +15,7 @@ export type CatalogMark = {
     name_ru: string | null;
     logo: string | null;
     logo_dark: string | null;
+    country: string | null;
     popular: boolean;
 };
 
@@ -23,6 +24,8 @@ export type CatalogModel = {
     name: string;
     image: string | null;
     years: string | null;
+    year_from: number | null;
+    year_to: number | null;
 };
 
 export type CatalogSeriesItem = {
@@ -37,6 +40,8 @@ export type CatalogGeneration = {
     key: string;
     name: string;
     years: string | null;
+    year_from: number | null;
+    year_to: number | null;
     series: CatalogSeriesItem[];
 };
 
@@ -118,8 +123,10 @@ export type VehicleCard = {
     generation: string | null;
     series: string | null;
     years: string | null;
+    year: number | null;
     status: boolean;
     sort_order: number;
+    photo: string | null;
     cover: string | null;
     direction: { value: AngleValue; label: string } | null;
     swatches: { name: string; hex: string | null }[];
@@ -155,6 +162,7 @@ export type VehicleDetail = {
     title: string;
     custom_name: string | null;
     custom_description: string | null;
+    year: number | null;
     status: boolean;
     sort_order: number;
     primary_angle: AngleValue | null;
@@ -182,6 +190,7 @@ export type CatalogOffer = EquipmentLabel & {
 export type VehicleCollection = {
     public_id: string;
     name: string;
+    icon: string | null;
     vehicles_count: number;
 };
 

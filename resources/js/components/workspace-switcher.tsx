@@ -13,6 +13,7 @@ import {
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
+    useSidebar,
 } from '@/components/ui/sidebar';
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
@@ -22,6 +23,8 @@ import type { WorkspaceSummary } from '@/types';
 
 export function WorkspaceSwitcher() {
     const { workspace } = usePage().props;
+    const { isMobile, state } = useSidebar();
+    const collapsed = !isMobile && state === 'collapsed';
     const [switchingTo, setSwitchingTo] = useState<string | null>(null);
     const current = workspace.current;
 
@@ -59,14 +62,15 @@ export function WorkspaceSwitcher() {
                             aria-label={`Сменить рабочее пространство. Текущее: ${current.name}`}
                             aria-busy={switchingTo !== null}
                             disabled={switchingTo !== null}
+                            className="group-data-[collapsible=icon]:justify-center"
                         >
-                            <div className="flex aspect-square size-8 items-center justify-center overflow-hidden">
+                            <div className="flex aspect-square size-8 shrink-0 items-center justify-center overflow-hidden">
                                 <AppLogoIcon
                                     className="size-8"
                                     aria-hidden="true"
                                 />
                             </div>
-                            <span className="grid min-w-0 flex-1 text-left leading-tight">
+                            <span className="grid min-w-0 flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
                                 <span className="truncate text-xs text-muted-foreground">
                                     Пространство
                                 </span>
@@ -75,10 +79,10 @@ export function WorkspaceSwitcher() {
                                 </span>
                             </span>
                             {switchingTo ? (
-                                <Spinner className="ml-auto" />
+                                <Spinner className="ml-auto group-data-[collapsible=icon]:hidden" />
                             ) : (
                                 <ChevronsUpDown
-                                    className="ml-auto size-4"
+                                    className="ml-auto size-4 group-data-[collapsible=icon]:hidden"
                                     aria-hidden="true"
                                 />
                             )}
@@ -87,7 +91,7 @@ export function WorkspaceSwitcher() {
                     <DropdownMenuContent
                         className="flex w-(--radix-dropdown-menu-trigger-width) min-w-56 flex-col overflow-hidden rounded-lg p-0"
                         align="start"
-                        side="bottom"
+                        side={collapsed ? 'right' : 'bottom'}
                     >
                         <div
                             className={cn(

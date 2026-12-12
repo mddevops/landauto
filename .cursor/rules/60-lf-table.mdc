@@ -1,0 +1,38 @@
+---
+description: "LF Table" — the standard Landflow data table (tablecn style). Apply when the user says "LF Table", "такая же таблица", "таблица как в Каталоге", or asks for any new list/table/grid of records.
+alwaysApply: false
+---
+
+# LF Table («Таблица Landflow»)
+
+When the user says **LF Table**, «Таблица Landflow», «такая же таблица» or «как в Каталоге автомобилей»,
+build the list exactly like the Catalog table in `resources/js/components/catalog/vehicles-table.tsx`.
+Do not hand-roll a `<table>` and do not add another table library.
+
+Base: `@querycn/table-react` (`useDataTable`) with the local wrappers in
+`resources/js/components/data-table/` (the look of https://tablecn.com, sadmann7/tablecn), Russian messages
+`ruTableMessages`.
+
+## Anatomy, top to bottom
+
+1. **Toolbar** — `DataTableToolbar` with `columnsMenu={false}` (no «Колонки» button unless asked):
+   - `DataTableSearch` («Найти …»);
+   - `FacetedFilter` per facet (`components/catalog/faceted-filter.tsx`): dashed button, multi-select,
+     counts per value, selected values as badges; `searchable` for long lists such as Марка/Модель;
+   - «Сбросить ✕» when any filter is active;
+   - right side: `DataTableSortMenu` («Сортировка») and icon-only `ViewToggle` (Карточки / Таблица).
+2. **Selection bar** — `selectionActions` of the toolbar (floating pill with bulk actions).
+3. **Body** — `DataTable` (selection column first, actions column pinned to the end), or
+   `VehicleCardGrid`-style cards fed by the **same** table instance (3 per row, same selection, sorting
+   and pages). The view choice is remembered with `useViewMode(key)`.
+4. **Footer** — `<DataTablePagination compact />`: count / «Выбрано X из Y» on the left; «Строк на
+   странице», «Страница N из M» and first/prev/next/last arrow buttons on the right. Always visible.
+
+## Rules
+
+- Page size options divide by 3 (`[12, 24, 48, 96]`) so card rows are never half empty.
+- Components that read table state need `'use no memo'` (React Compiler).
+- Cell content: images with fallback placeholder, colours as round dots, counts as `Badge variant="secondary"`.
+- UI text Russian only; identifiers English; no secrets or internal numeric IDs in props.
+- Selectors in Playwright: scope toolbar controls with `[data-slot=data-table-toolbar]`, use `exact: true`
+  for names like «Колонки» / «Статус» (column headers contain the same words).

@@ -27,6 +27,8 @@ class StoreVehicleRequest extends FormRequest
 {
     public const MAX_UPLOADS = 20;
 
+    public const MAX_CUSTOM_COLORS = 10;
+
     private ?AutoSeries $series = null;
 
     /**
@@ -61,6 +63,12 @@ class StoreVehicleRequest extends FormRequest
             'primary_angle' => ['nullable', Rule::enum(MediaAngle::class)],
             'uploads' => ['nullable', 'array', 'max:'.self::MAX_UPLOADS],
             'uploads.*' => ImageUpload::rules(),
+            'year' => ['nullable', 'integer', 'between:1900,2100'],
+            'custom_colors' => ['nullable', 'array', 'max:'.self::MAX_CUSTOM_COLORS],
+            'custom_colors.*.name' => ['required', 'string', 'max:60'],
+            'custom_colors.*.hex' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'custom_colors.*.position' => ['nullable', 'integer', 'min:1', 'max:60'],
+            'custom_colors.*.photo' => ImageUpload::rules(),
             ...self::offerRules(),
             'collections' => ['nullable', 'array', 'max:50'],
             'collections.*' => ['string', 'size:26'],
@@ -75,7 +83,11 @@ class StoreVehicleRequest extends FormRequest
         return [
             'series.required' => 'Выберите кузов автомобиля.',
             'uploads.max' => 'Можно загрузить не больше '.self::MAX_UPLOADS.' фото.',
+            'custom_colors.max' => 'Можно добавить не больше '.self::MAX_CUSTOM_COLORS.' своих цветов.',
+            'custom_colors.*.name.required' => 'Укажите название цвета.',
+            'custom_colors.*.hex.regex' => 'Укажите цвет в формате #rrggbb.',
             ...ImageUpload::messages('uploads.*'),
+            ...ImageUpload::messages('custom_colors.*.photo'),
         ];
     }
 
@@ -86,6 +98,9 @@ class StoreVehicleRequest extends FormRequest
     {
         return [
             'custom_name' => 'Название',
+            'year' => 'Год',
+            'custom_colors.*.name' => 'Название цвета',
+            'custom_colors.*.photo' => 'Фото',
             'offers.*.price' => 'Цена со скидкой',
             'offers.*.rrp' => 'Цена без скидки',
         ];
@@ -113,6 +128,12 @@ class StoreVehicleRequest extends FormRequest
             foreach ($this->uploads() as $index => $file) {
                 ImageUpload::checkDecoded($validator, $file, "uploads.{$index}");
             }
+
+            foreach ($this->customColorInput() as $index => $color) {
+                ImageUpload::checkDecoded($validator, $color['photo'] ?? null, "custom_colors.{$index}.photo");
+            }
+
+            $this->checkYear($validator, $this->series);
 
             self::checkOffers($validator, $catalog, $this->series, $this->offerInput());
         }];
@@ -189,18 +210,20 @@ class StoreVehicleRequest extends FormRequest
     }
 
     /**
-     * @return array{series: string, custom_name: string|null, colors: list<string>, gallery: list<string>, catalog_image: bool, primary_angle: MediaAngle|null, uploads: list<UploadedFile>, offers: list<OfferInput>}
+     * @return array{series: string, year: int|null, custom_name: string|null, colors: list<string>, gallery: list<string>, catalog_image: bool, primary_angle: MediaAngle|null, uploads: list<UploadedFile>, custom_colors: list<array{name: string, hex: string|null, position: int|null, photo: UploadedFile}>, offers: list<OfferInput>}
      */
     public function draft(): array
     {
         return [
             'series' => (string) $this->series()->ref(),
+            'year' => $this->year(),
             'custom_name' => $this->customName(),
             'colors' => $this->strings('colors'),
             'gallery' => $this->strings('gallery'),
             'catalog_image' => $this->boolean('catalog_image'),
             'primary_angle' => $this->primaryAngle(),
             'uploads' => $this->uploads(),
+            'custom_colors' => $this->customColors(),
             'offers' => $this->offers(),
         ];
     }
@@ -231,6 +254,74 @@ class StoreVehicleRequest extends FormRequest
         $files = $this->file('uploads');
 
         return is_array($files) ? array_values($files) : [];
+    }
+
+    public function year(): ?int
+    {
+        $year = $this->input('year');
+
+        return is_numeric($year) ? (int) $year : null;
+    }
+
+    /**
+     * Own colours: name, optional #rrggbb, one photo and the wished place among all colours.
+     *
+     * @return list<array{name: string, hex: string|null, position: int|null, photo: UploadedFile}>
+     */
+    public function customColors(): array
+    {
+        $colors = [];
+
+        foreach ($this->customColorInput() as $color) {
+            $photo = $color['photo'] ?? null;
+            $hex = trim((string) ($color['hex'] ?? ''));
+            $position = $color['position'] ?? null;
+
+            if ($photo instanceof UploadedFile) {
+                $colors[] = [
+                    'name' => trim((string) ($color['name'] ?? '')),
+                    'hex' => $hex === '' ? null : mb_strtolower($hex),
+                    'position' => is_numeric($position) ? (int) $position : null,
+                    'photo' => $photo,
+                ];
+            }
+        }
+
+        return $colors;
+    }
+
+    /**
+     * The year must lie inside the production years of the chosen body's generation.
+     */
+    public static function yearError(AutoSeries $series, int $year): ?string
+    {
+        $generation = $series->generation;
+        $from = $generation->year_from ?? 1900;
+        $to = $generation->year_to ?? ((int) date('Y') + 1);
+
+        return $year < $from || $year > $to
+            ? 'Выберите год из периода выпуска кузова: '.($generation->years() ?? "{$from}–{$to}").'.'
+            : null;
+    }
+
+    private function checkYear(Validator $validator, AutoSeries $series): void
+    {
+        $year = $this->year();
+        $error = $year === null ? null : self::yearError($series, $year);
+
+        if ($error !== null) {
+            $validator->errors()->add('year', $error);
+        }
+    }
+
+    /**
+     * @return array<int|string, array<string, mixed>>
+     */
+    private function customColorInput(): array
+    {
+        $colors = $this->all()['custom_colors'] ?? [];
+
+        return is_array($colors) ? array_filter($colors, 'is_array') : [];
     }
 
     public function primaryAngle(): ?MediaAngle

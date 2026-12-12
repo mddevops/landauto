@@ -21,7 +21,7 @@ use Illuminate\Validation\ValidationException;
  * and prices become Site Offers. Nothing syncs afterwards. Callers authorize the actor and
  * resolve every row inside the current Workspace before calling.
  *
- * @phpstan-type Draft array{series: string, custom_name: string|null, colors: list<string>, gallery: list<string>, catalog_image: bool, primary_angle: MediaAngle|null, uploads: list<UploadedFile>, offers: list<array{equipment: string, price_minor: int|null, rrp_minor: int|null}>}
+ * @phpstan-type Draft array{series: string, year?: int|null, custom_name: string|null, colors: list<string>, gallery: list<string>, catalog_image: bool, primary_angle: MediaAngle|null, uploads: list<UploadedFile>, custom_colors?: list<array{name: string, hex: string|null, position: int|null, photo: UploadedFile}>, offers: list<array{equipment: string, price_minor: int|null, rrp_minor: int|null}>}
  */
 final class VehicleWizard
 {
@@ -39,6 +39,7 @@ final class VehicleWizard
             $vehicle = new WorkspaceVehicle([
                 'status' => true,
                 'sort_order' => ((int) $workspace->vehicleLibrary()->max('sort_order')) + 1,
+                'year' => $draft['year'] ?? null,
                 'custom_name' => $draft['custom_name'],
                 'primary_angle' => $draft['primary_angle'],
             ]);
@@ -216,6 +217,8 @@ final class VehicleWizard
         foreach ($draft['uploads'] as $file) {
             $this->photos->upload($vehicle, $file);
         }
+
+        $this->photos->addCustomColors($vehicle, $draft['custom_colors'] ?? [], $draft['primary_angle']);
     }
 
     /**

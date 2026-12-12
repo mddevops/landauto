@@ -119,15 +119,24 @@ class WorkspaceVehicleController extends Controller
         ]);
     }
 
-    public function update(Request $request, string $vehicle): RedirectResponse
+    public function update(Request $request, string $vehicle, AutoCatalog $catalog): RedirectResponse
     {
         $libraryVehicle = $this->vehicle($this->authorizeLibrary(), $vehicle);
 
-        $libraryVehicle->update($request->validate([
+        $data = $request->validate([
             'custom_name' => ['sometimes', 'nullable', 'string', 'max:120'],
             'custom_description' => ['sometimes', 'nullable', 'string', 'max:2000'],
             'status' => ['sometimes', 'boolean'],
-        ], [], ['custom_name' => 'Название', 'custom_description' => 'Описание', 'status' => 'Статус']));
+            'year' => ['sometimes', 'nullable', 'integer', 'between:1900,2100'],
+        ], [], ['custom_name' => 'Название', 'custom_description' => 'Описание', 'status' => 'Статус', 'year' => 'Год']);
+        $series = $catalog->series($libraryVehicle->catalog_series_ref);
+        $yearError = isset($data['year'], $series) ? StoreVehicleRequest::yearError($series, (int) $data['year']) : null;
+
+        if ($yearError !== null) {
+            throw ValidationException::withMessages(['year' => $yearError]);
+        }
+
+        $libraryVehicle->update($data);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Изменения сохранены.']);
 
@@ -245,7 +254,7 @@ class WorkspaceVehicleController extends Controller
     {
         $vehicles->each(fn (WorkspaceVehicle $vehicle) => $vehicle->update(['status' => $status]));
 
-        return $status ? 'Автомобили возвращены из архива.' : 'Автомобили перенесены в архив.';
+        return $status ? 'Автомобили опубликованы.' : 'Автомобили переведены в черновики.';
     }
 
     /**
@@ -298,7 +307,7 @@ class WorkspaceVehicleController extends Controller
     }
 
     /**
-     * @return list<array{public_id: string, name: string, vehicles_count: int}>
+     * @return list<array{public_id: string, name: string, icon: string|null, vehicles_count: int}>
      */
     private function collectionList(Workspace $workspace): array
     {
@@ -306,6 +315,7 @@ class WorkspaceVehicleController extends Controller
             ->map(fn (VehicleCollection $collection): array => [
                 'public_id' => $collection->public_id,
                 'name' => $collection->name,
+                'icon' => $collection->icon,
                 'vehicles_count' => (int) $collection->getAttribute('vehicles_count'),
             ])->all());
     }

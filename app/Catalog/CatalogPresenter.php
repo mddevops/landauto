@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
  * Browser-safe view models of the auto.ru catalog for the platform browser and the customer
  * add-vehicle wizard. Only URLs, names, Series refs and Equipment keys leave this class.
  *
- * @phpstan-type MarkItem array{url: string, name: string, name_ru: string|null, logo: string|null, logo_dark: string|null, popular: bool}
+ * @phpstan-type MarkItem array{url: string, name: string, name_ru: string|null, logo: string|null, logo_dark: string|null, country: string|null, popular: bool}
  * @phpstan-type SeriesItem array{ref: string, name: string, image: string|null, colors_count?: int, gallery_count?: int}
  */
 final class CatalogPresenter
@@ -43,12 +43,13 @@ final class CatalogPresenter
             'name_ru' => $mark->name_ru,
             'logo' => $this->catalog->imageUrl($mark->logo_min),
             'logo_dark' => $this->catalog->imageUrl($mark->logo_dark),
+            'country' => $mark->country,
             'popular' => (bool) $mark->popular,
         ];
     }
 
     /**
-     * @return list<array{url: string, name: string, image: string|null, years: string|null}>
+     * @return list<array{url: string, name: string, image: string|null, years: string|null, year_from: int|null, year_to: int|null}>
      */
     public function models(AutoMark $mark): array
     {
@@ -57,11 +58,13 @@ final class CatalogPresenter
             'name' => $model->name,
             'image' => $this->catalog->imageUrl($model->getAttribute('image')),
             'years' => self::years($model->year_from, $model->year_to),
+            'year_from' => $model->year_from,
+            'year_to' => $model->year_to,
         ])->all());
     }
 
     /**
-     * @return list<array{key: string, name: string, years: string|null, series: list<SeriesItem>}>
+     * @return list<array{key: string, name: string, years: string|null, year_from: int|null, year_to: int|null, series: list<SeriesItem>}>
      */
     public function generations(AutoModel $model, bool $withMediaCounts = false): array
     {
@@ -72,6 +75,8 @@ final class CatalogPresenter
             'key' => (string) $generation->external_id,
             'name' => $generation->name,
             'years' => $generation->years(),
+            'year_from' => $generation->year_from,
+            'year_to' => $generation->year_to,
             'series' => array_values($generation->series->map(function (AutoSeries $series) use ($generation, $counts): array {
                 $ref = "{$generation->external_id}:{$series->external_id}";
 
