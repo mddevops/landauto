@@ -49,6 +49,11 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { bulk, show } from '@/routes/workspace/vehicles';
 import type { VehicleCard, VehicleCollection } from '@/types/catalog';
 
@@ -131,9 +136,42 @@ const columns = [
     column.accessor((vehicle) => (vehicle.status ? 1 : 0), {
         id: 'status',
         header: 'Статус',
-        size: 132,
+        size: 120,
         cell: ({ row }) => <PublicationBadge published={row.original.status} />,
     }),
+    column.accessor(
+        (vehicle) => vehicle.sites.map((site) => site.name).join(', '),
+        {
+            id: 'sites',
+            header: 'Сайты',
+            size: 160,
+            cell: ({ row }) => {
+                const list = row.original.sites;
+
+                if (list.length === 0) {
+                    return <span className="text-muted-foreground">—</span>;
+                }
+
+                if (list.length === 1) {
+                    return (
+                        <span className="truncate" title={list[0].name}>
+                            {list[0].name}
+                        </span>
+                    );
+                }
+
+                return (
+                    <Badge
+                        variant="secondary"
+                        className="tabular-nums"
+                        title={list.map((site) => site.name).join(', ')}
+                    >
+                        {list.length}
+                    </Badge>
+                );
+            },
+        },
+    ),
     column.display({
         id: 'actions',
         header: () => <span className="sr-only">Действия</span>,
@@ -167,16 +205,18 @@ export function VehiclesTable({
     sites: Sites;
     currentCollection: VehicleCollection | null;
 }) {
-    const [view, setView] = useViewMode('workspace-vehicles', 'table');
+    const [view, setView] = useViewMode('workspace-vehicles-cards', 'cards');
     const [marks, setMarks] = useState<string[]>([]);
     const [models, setModels] = useState<string[]>([]);
     const [years, setYears] = useState<string[]>([]);
     const [publication, setPublication] = useState<string[]>([]);
+    const [siteFilter, setSiteFilter] = useState<string[]>([]);
 
     const options = useMemo(() => {
         const markCounts = new Map<string, FacetOption>();
         const modelCounts = new Map<string, FacetOption>();
         const yearCounts = new Map<number, number>();
+        const siteCounts = new Map<string, FacetOption>();
 
         const bump = (
             map: Map<string, FacetOption>,
@@ -206,6 +246,10 @@ export function VehiclesTable({
                     (yearCounts.get(vehicle.year) ?? 0) + 1,
                 );
             }
+
+            for (const site of vehicle.sites ?? []) {
+                bump(siteCounts, site.public_id, site.name);
+            }
         }
 
         const byLabel = (a: FacetOption, b: FacetOption) =>
@@ -233,6 +277,7 @@ export function VehiclesTable({
                     count: vehicles.filter((vehicle) => !vehicle.status).length,
                 },
             ],
+            sites: [...siteCounts.values()].sort(byLabel),
         };
     }, [vehicles, marks]);
 
@@ -249,9 +294,13 @@ export function VehiclesTable({
                     (publication.length === 0 ||
                         publication.includes(
                             vehicle.status ? 'published' : 'draft',
+                        )) &&
+                    (siteFilter.length === 0 ||
+                        (vehicle.sites ?? []).some((site) =>
+                            siteFilter.includes(site.public_id),
                         )),
             ),
-        [vehicles, marks, models, years, publication],
+        [vehicles, marks, models, years, publication, siteFilter],
     );
 
     const table = useDataTable({
@@ -264,7 +313,12 @@ export function VehiclesTable({
     });
 
     const filtersActive =
-        marks.length + models.length + years.length + publication.length > 0;
+        marks.length +
+            models.length +
+            years.length +
+            publication.length +
+            siteFilter.length >
+        0;
 
     const run = (
         rowsSelected: DataTableRow<VehicleCard>[],
@@ -319,10 +373,8 @@ export function VehiclesTable({
                             }
                         />
                         {currentCollection && (
-                            <Button
-                                size="sm"
-                                variant="ghost"
-                                className="rounded-full"
+                            <ActionIcon
+                                label="Убрать из подборки"
                                 onClick={() =>
                                     run(selected, 'remove_from_collection', {
                                         collection: currentCollection.public_id,
@@ -330,39 +382,28 @@ export function VehiclesTable({
                                 }
                             >
                                 <FolderMinus aria-hidden="true" />
-                                Убрать из подборки
-                            </Button>
+                            </ActionIcon>
                         )}
-                        <Button
-                            size="sm"
-                            variant="ghost"
-                            className="rounded-full"
+                        <ActionIcon
+                            label="Опубликовать"
                             onClick={() => run(selected, 'restore')}
                         >
                             <Eye aria-hidden="true" />
-                            Опубликовать
-                        </Button>
-                        <Button
-                            size="sm"
-                            variant="ghost"
-                            className="rounded-full"
+                        </ActionIcon>
+                        <ActionIcon
+                            label="В черновик"
                             onClick={() => run(selected, 'archive')}
                         >
-                            <EyeOff aria-hidden="true" />В черновик
-                        </Button>
+                            <EyeOff aria-hidden="true" />
+                        </ActionIcon>
                         <ConfirmDialog
                             title={`Удалить автомобили: ${selected.length}?`}
                             description="Автомобили и их фото будут удалены из Каталога. Копии на сайтах не изменятся."
                             onConfirm={() => run(selected, 'delete')}
                             trigger={
-                                <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    className="rounded-full"
-                                >
+                                <ActionIcon label="Удалить" destructive>
                                     <Trash2 aria-hidden="true" />
-                                    Удалить
-                                </Button>
+                                </ActionIcon>
                             }
                         />
                     </>
@@ -416,6 +457,16 @@ export function VehiclesTable({
                     selected={publication}
                     onChange={setPublication}
                 />
+                {options.sites.length > 0 && (
+                    <FacetedFilter
+                        label="Сайт"
+                        searchPlaceholder="Найти сайт"
+                        searchable
+                        options={options.sites}
+                        selected={siteFilter}
+                        onChange={setSiteFilter}
+                    />
+                )}
                 {filtersActive && (
                     <Button
                         size="sm"
@@ -425,6 +476,7 @@ export function VehiclesTable({
                             setModels([]);
                             setYears([]);
                             setPublication([]);
+                            setSiteFilter([]);
                         }}
                     >
                         Сбросить
@@ -437,12 +489,48 @@ export function VehiclesTable({
                 </div>
             </DataTableToolbar>
             {view === 'table' ? (
-                <DataTable table={table} messages={messages} />
+                <div className="overflow-hidden rounded-md border">
+                    <DataTable table={table} messages={messages} />
+                </div>
             ) : (
                 <VehicleCardGrid table={table} emptyText={EMPTY_TEXT} />
             )}
             <DataTablePagination table={table} messages={messages} compact />
         </div>
+    );
+}
+
+function ActionIcon({
+    label,
+    children,
+    onClick,
+    destructive = false,
+}: {
+    label: string;
+    children: ReactNode;
+    onClick?: () => void;
+    destructive?: boolean;
+}) {
+    return (
+        <Tooltip>
+            <TooltipTrigger asChild>
+                <Button
+                    type="button"
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label={label}
+                    onClick={onClick}
+                    className={
+                        destructive
+                            ? 'text-destructive hover:bg-destructive/10 hover:text-destructive'
+                            : undefined
+                    }
+                >
+                    {children}
+                </Button>
+            </TooltipTrigger>
+            <TooltipContent>{label}</TooltipContent>
+        </Tooltip>
     );
 }
 
@@ -461,12 +549,20 @@ function TargetMenu({
 }) {
     return (
         <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-                <Button size="sm" variant="ghost" className="rounded-full">
-                    {icon}
-                    {label}
-                </Button>
-            </DropdownMenuTrigger>
+            <Tooltip>
+                <TooltipTrigger asChild>
+                    <DropdownMenuTrigger asChild>
+                        <Button
+                            size="icon-sm"
+                            variant="ghost"
+                            aria-label={label}
+                        >
+                            {icon}
+                        </Button>
+                    </DropdownMenuTrigger>
+                </TooltipTrigger>
+                <TooltipContent>{label}</TooltipContent>
+            </Tooltip>
             <DropdownMenuContent
                 align="end"
                 className="max-h-72 overflow-y-auto"

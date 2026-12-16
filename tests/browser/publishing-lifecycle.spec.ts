@@ -522,11 +522,11 @@ test('full publishing lifecycle: draft, preview, publish, isolation, blocked pub
         .click();
     const white = admin.getByRole('article', { name: 'Цвет Белый' });
     await white
-        .getByRole('button', { name: 'Удалить фото: 3/4, смотрит влево' })
+        .getByRole('button', { name: 'Удалить фото: Три четверти слева' })
         .click();
     await expect(
         white.getByRole('button', {
-            name: 'Загрузить фото: 3/4, смотрит влево',
+            name: 'Загрузить фото: Три четверти слева',
         }),
     ).toBeVisible();
     await admin.goto(owner.publicUrl);

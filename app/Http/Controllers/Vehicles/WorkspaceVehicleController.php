@@ -152,8 +152,10 @@ class WorkspaceVehicleController extends Controller
         $series = $catalog->series($libraryVehicle->catalog_series_ref)
             ?? throw ValidationException::withMessages(['offers' => 'Автомобиль недоступен в каталоге.']);
         $validator = Validator::make($request->all(), StoreVehicleRequest::offerRules(), [], [
-            'offers.*.price' => 'Цена со скидкой',
-            'offers.*.rrp' => 'Цена без скидки',
+            'offers.*.price' => 'Цена продажи',
+            'offers.*.trade_in' => 'Трейд-ин',
+            'offers.*.direct_benefit' => 'Прямая выгода',
+            'offers.*.rrp' => 'РРЦ',
         ]);
         $input = StoreVehicleRequest::offerList($request->input('offers', []));
         $validator->after(fn ($validator) => $validator->errors()->isEmpty() ? StoreVehicleRequest::checkOffers($validator, $catalog, $series, $input) : null);
@@ -166,6 +168,8 @@ class WorkspaceVehicleController extends Controller
                 $row = new WorkspaceVehicleOffer([
                     'catalog_equipment_ref' => $offer['equipment'],
                     'price_minor' => $offer['price_minor'],
+                    'trade_in_minor' => $offer['trade_in_minor'],
+                    'direct_benefit_minor' => $offer['direct_benefit_minor'],
                     'rrp_minor' => $offer['rrp_minor'],
                     'sort_order' => $position,
                 ]);

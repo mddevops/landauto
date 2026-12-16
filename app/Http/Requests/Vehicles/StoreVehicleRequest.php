@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Vehicles;
 
+use App\Automotive\VehiclePages;
 use App\Catalog\AutoCatalog;
 use App\Enums\MediaAngle;
 use App\Enums\WorkspacePermission;
@@ -10,6 +11,7 @@ use App\Models\Site;
 use App\Support\DesignerScope;
 use App\Support\ImageUpload;
 use App\Support\Money;
+use App\Support\SitePaths;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
@@ -21,7 +23,7 @@ use Illuminate\Validation\Validator;
  * uploaded, trims with optional prices (with and without discount), for the customer Catalog or
  * a Site.
  *
- * @phpstan-type OfferInput array{equipment: string, price_minor: int|null, rrp_minor: int|null}
+ * @phpstan-type OfferInput array{equipment: string, price_minor: int|null, trade_in_minor: int|null, direct_benefit_minor: int|null, rrp_minor: int|null}
  */
 class StoreVehicleRequest extends FormRequest
 {
@@ -64,6 +66,7 @@ class StoreVehicleRequest extends FormRequest
             'uploads' => ['nullable', 'array', 'max:'.self::MAX_UPLOADS],
             'uploads.*' => ImageUpload::rules(),
             'year' => ['nullable', 'integer', 'between:1900,2100'],
+            'slug' => ['nullable', 'string', 'max:'.VehiclePages::SLUG_MAX, 'regex:'.SitePaths::PATTERN],
             'custom_colors' => ['nullable', 'array', 'max:'.self::MAX_CUSTOM_COLORS],
             'custom_colors.*.name' => ['required', 'string', 'max:60'],
             'custom_colors.*.hex' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
@@ -84,6 +87,7 @@ class StoreVehicleRequest extends FormRequest
             'series.required' => 'Выберите кузов автомобиля.',
             'uploads.max' => 'Можно загрузить не больше '.self::MAX_UPLOADS.' фото.',
             'custom_colors.max' => 'Можно добавить не больше '.self::MAX_CUSTOM_COLORS.' своих цветов.',
+            'slug.regex' => 'Адрес может содержать только строчные латинские буквы, цифры и дефисы.',
             'custom_colors.*.name.required' => 'Укажите название цвета.',
             'custom_colors.*.hex.regex' => 'Укажите цвет в формате #rrggbb.',
             ...ImageUpload::messages('uploads.*'),
@@ -99,10 +103,13 @@ class StoreVehicleRequest extends FormRequest
         return [
             'custom_name' => 'Название',
             'year' => 'Год',
+            'slug' => 'Адрес страницы',
             'custom_colors.*.name' => 'Название цвета',
             'custom_colors.*.photo' => 'Фото',
-            'offers.*.price' => 'Цена со скидкой',
-            'offers.*.rrp' => 'Цена без скидки',
+            'offers.*.price' => 'Цена продажи',
+            'offers.*.trade_in' => 'Трейд-ин',
+            'offers.*.direct_benefit' => 'Прямая выгода',
+            'offers.*.rrp' => 'РРЦ',
         ];
     }
 
@@ -148,7 +155,22 @@ class StoreVehicleRequest extends FormRequest
             'offers' => ['nullable', 'array', 'max:300'],
             'offers.*.equipment' => ['required', 'string', 'max:64'],
             'offers.*.price' => ['nullable', 'string', 'max:32'],
+            'offers.*.trade_in' => ['nullable', 'string', 'max:32'],
+            'offers.*.direct_benefit' => ['nullable', 'string', 'max:32'],
             'offers.*.rrp' => ['nullable', 'string', 'max:32'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function offerAttributes(): array
+    {
+        return [
+            'offers.*.price' => 'Цена продажи',
+            'offers.*.trade_in' => 'Трейд-ин',
+            'offers.*.direct_benefit' => 'Прямая выгода',
+            'offers.*.rrp' => 'РРЦ',
         ];
     }
 
@@ -167,18 +189,26 @@ class StoreVehicleRequest extends FormRequest
 
         foreach ($input as $index => $offer) {
             $price = self::money($offer['price'] ?? null);
+            $tradeIn = self::money($offer['trade_in'] ?? null);
+            $direct = self::money($offer['direct_benefit'] ?? null);
             $rrp = self::money($offer['rrp'] ?? null);
 
-            if ($price === false) {
-                $validator->errors()->add("offers.{$index}.price", 'Укажите цену в рублях, например 1 850 000.');
-            }
-
-            if ($rrp === false) {
-                $validator->errors()->add("offers.{$index}.rrp", 'Укажите цену в рублях, например 1 990 000.');
+            foreach ([['price', $price, 'Укажите цену в рублях, например 1 850 000.'], ['trade_in', $tradeIn, 'Укажите выгоду в рублях, например 100 000.'], ['direct_benefit', $direct, 'Укажите выгоду в рублях, например 50 000.'], ['rrp', $rrp, 'Укажите цену в рублях, например 1 990 000.']] as [$field, $value, $message]) {
+                if ($value === false) {
+                    $validator->errors()->add("offers.{$index}.{$field}", $message);
+                }
             }
 
             if (is_int($price) && is_int($rrp) && $rrp < $price) {
-                $validator->errors()->add("offers.{$index}.rrp", 'Цена без скидки должна быть не меньше цены со скидкой.');
+                $validator->errors()->add("offers.{$index}.rrp", 'РРЦ должна быть не меньше цены продажи.');
+            }
+
+            if (! $price && (is_int($tradeIn) && $tradeIn > 0 || is_int($direct) && $direct > 0)) {
+                $validator->errors()->add("offers.{$index}.price", 'Укажите цену продажи — выгоды считаются от неё.');
+            }
+
+            if (is_int($price) && is_int($tradeIn ?: 0) && is_int($direct ?: 0) && $price + ($tradeIn ?: 0) + ($direct ?: 0) > Money::MAX_MINOR) {
+                $validator->errors()->add("offers.{$index}.price", 'Сумма цены и выгод слишком велика.');
             }
         }
     }
@@ -189,11 +219,23 @@ class StoreVehicleRequest extends FormRequest
      */
     public static function parseOffers(array $input): array
     {
-        return array_map(fn (array $offer): array => [
-            'equipment' => (string) $offer['equipment'],
-            'price_minor' => self::money($offer['price'] ?? null) ?: null,
-            'rrp_minor' => self::money($offer['rrp'] ?? null) ?: null,
-        ], $input);
+        return array_map(function (array $offer): array {
+            $price = self::money($offer['price'] ?? null) ?: null;
+            $tradeIn = self::money($offer['trade_in'] ?? null) ?: null;
+            $direct = self::money($offer['direct_benefit'] ?? null) ?: null;
+            $rrp = self::money($offer['rrp'] ?? null) ?: null;
+
+            return [
+                'equipment' => (string) $offer['equipment'],
+                'price_minor' => $price,
+                'trade_in_minor' => $tradeIn,
+                'direct_benefit_minor' => $direct,
+                // РРЦ is authoritative on the server: price + trade-in + direct benefit.
+                'rrp_minor' => $price !== null && ($tradeIn !== null || $direct !== null)
+                    ? $price + ($tradeIn ?? 0) + ($direct ?? 0)
+                    : $rrp,
+            ];
+        }, $input);
     }
 
     /**
@@ -210,13 +252,14 @@ class StoreVehicleRequest extends FormRequest
     }
 
     /**
-     * @return array{series: string, year: int|null, custom_name: string|null, colors: list<string>, gallery: list<string>, catalog_image: bool, primary_angle: MediaAngle|null, uploads: list<UploadedFile>, custom_colors: list<array{name: string, hex: string|null, position: int|null, photo: UploadedFile}>, offers: list<OfferInput>}
+     * @return array{series: string, year: int|null, slug: string|null, custom_name: string|null, colors: list<string>, gallery: list<string>, catalog_image: bool, primary_angle: MediaAngle|null, uploads: list<UploadedFile>, custom_colors: list<array{name: string, hex: string|null, position: int|null, photo: UploadedFile}>, offers: list<OfferInput>}
      */
     public function draft(): array
     {
         return [
             'series' => (string) $this->series()->ref(),
             'year' => $this->year(),
+            'slug' => $this->slug(),
             'custom_name' => $this->customName(),
             'colors' => $this->strings('colors'),
             'gallery' => $this->strings('gallery'),
@@ -334,6 +377,13 @@ class StoreVehicleRequest extends FormRequest
         $name = trim($this->string('custom_name')->toString());
 
         return $name === '' ? null : $name;
+    }
+
+    public function slug(): ?string
+    {
+        $slug = trim($this->string('slug')->toString());
+
+        return $slug === '' ? null : $slug;
     }
 
     /**

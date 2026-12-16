@@ -142,6 +142,8 @@ export type VehicleCard = {
     price_from: string | null;
     catalog_available: boolean;
     collections: string[];
+    /** Sites this Catalog vehicle was copied to (provenance). */
+    sites: { public_id: string; name: string }[];
 };
 
 export type VehicleColorPhoto = {
@@ -183,6 +185,8 @@ export type EquipmentLabel = {
 export type CatalogOffer = EquipmentLabel & {
     public_id: string;
     price: string;
+    trade_in: string;
+    direct_benefit: string;
     rrp: string;
     price_label: string | null;
 };

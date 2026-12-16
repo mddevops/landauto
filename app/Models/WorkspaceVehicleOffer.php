@@ -22,6 +22,8 @@ use LogicException;
  * @property int $workspace_vehicle_id
  * @property string $catalog_equipment_ref
  * @property int|null $price_minor
+ * @property int|null $trade_in_minor
+ * @property int|null $direct_benefit_minor
  * @property int|null $rrp_minor
  * @property string $currency
  * @property int $sort_order
@@ -29,7 +31,7 @@ use LogicException;
  * @property Carbon|null $updated_at
  * @property-read WorkspaceVehicle $vehicle
  */
-#[Fillable(['catalog_equipment_ref', 'price_minor', 'rrp_minor', 'currency', 'sort_order'])]
+#[Fillable(['catalog_equipment_ref', 'price_minor', 'trade_in_minor', 'direct_benefit_minor', 'rrp_minor', 'currency', 'sort_order'])]
 #[Hidden(['id', 'workspace_vehicle_id'])]
 class WorkspaceVehicleOffer extends Model
 {
@@ -47,7 +49,13 @@ class WorkspaceVehicleOffer extends Model
      */
     protected function casts(): array
     {
-        return ['price_minor' => 'integer', 'rrp_minor' => 'integer', 'sort_order' => 'integer'];
+        return [
+            'price_minor' => 'integer',
+            'trade_in_minor' => 'integer',
+            'direct_benefit_minor' => 'integer',
+            'rrp_minor' => 'integer',
+            'sort_order' => 'integer',
+        ];
     }
 
     protected static function booted(): void
@@ -57,7 +65,7 @@ class WorkspaceVehicleOffer extends Model
                 throw new LogicException('Workspace vehicle offer vehicle and Equipment are immutable.');
             }
 
-            foreach ([$offer->price_minor, $offer->rrp_minor] as $amount) {
+            foreach ([$offer->price_minor, $offer->trade_in_minor, $offer->direct_benefit_minor, $offer->rrp_minor] as $amount) {
                 if ($amount !== null && ($amount < 0 || $amount > Money::MAX_MINOR)) {
                     throw new InvalidCatalogDataException('Offer amount is out of range.');
                 }

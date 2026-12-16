@@ -106,7 +106,8 @@ export const ruTableMessages: TableMessages = mergeTableMessages(
                 pageCount === undefined
                     ? `Страница ${page}`
                     : `Страница ${page} из ${pageCount}`,
-            selected: (selected, total) => `Выбрано ${selected} из ${total}`,
+            selected: (selected) =>
+                selected === 1 ? '1 выбран' : `Выбрано: ${selected}`,
             rows: (count) => `Строк: ${count}`,
         },
     },

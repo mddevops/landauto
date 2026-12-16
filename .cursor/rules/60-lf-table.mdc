@@ -18,19 +18,22 @@ Base: `@querycn/table-react` (`useDataTable`) with the local wrappers in
 1. **Toolbar** — `DataTableToolbar` with `columnsMenu={false}` (no «Колонки» button unless asked):
    - `DataTableSearch` («Найти …»);
    - `FacetedFilter` per facet (`components/catalog/faceted-filter.tsx`): dashed button, multi-select,
-     counts per value, selected values as badges; `searchable` for long lists such as Марка/Модель;
+     counts per value, selected values as badges; when values are selected the leading `+` becomes `✕`
+     and clears that facet; checkbox ticks use a white check on primary; `searchable` for long lists
+     such as Марка/Модель;
    - «Сбросить ✕» when any filter is active;
-   - right side: `DataTableSortMenu` («Сортировка») and icon-only `ViewToggle` (Карточки / Таблица).
+   - right side: `DataTableSortMenu` («Сортировка») and icon-only `ViewToggle` (Карточки / Таблица),
+     default **cards**, active state `bg-muted` (as hover).
 2. **Selection bar** — `selectionActions` of the toolbar (floating pill with bulk actions).
-3. **Body** — `DataTable` (selection column first, actions column pinned to the end), or
-   `VehicleCardGrid`-style cards fed by the **same** table instance (3 per row, same selection, sorting
-   and pages). The view choice is remembered with `useViewMode(key)`.
+3. **Body** — wrap `DataTable` in `overflow-hidden rounded-md border` (DataTable itself has no border),
+   or `VehicleCardGrid`-style cards from the **same** table instance (**4 per row** on wide screens;
+   wizard Mark/Model/Body pick lists also 4). View remembered with `useViewMode(key)` (default `cards`).
 4. **Footer** — `<DataTablePagination compact />`: count / «Выбрано X из Y» on the left; «Строк на
    странице», «Страница N из M» and first/prev/next/last arrow buttons on the right. Always visible.
 
 ## Rules
 
-- Page size options divide by 3 (`[12, 24, 48, 96]`) so card rows are never half empty.
+- Page size options divide by 4 (`[12, 24, 48, 96]`) so card rows are never half empty.
 - Components that read table state need `'use no memo'` (React Compiler).
 - Cell content: images with fallback placeholder, colours as round dots, counts as `Badge variant="secondary"`.
 - UI text Russian only; identifiers English; no secrets or internal numeric IDs in props.

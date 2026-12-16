@@ -6,11 +6,13 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { cn } from '@/lib/utils';
 
 export type ViewMode = 'table' | 'cards';
 
 /**
  * «Таблица / Карточки» choice remembered per list in this browser (never sent to the server).
+ * Default is cards.
  */
 export function useViewMode(
     key: string,
@@ -65,6 +67,7 @@ export function ViewToggle({
                 (next === 'table' || next === 'cards') && onChange(next)
             }
             aria-label={label}
+            className="gap-0"
         >
             {MODES.map(({ value: mode, label: name, icon: Icon }) => (
                 <Tooltip key={mode}>
@@ -72,7 +75,11 @@ export function ViewToggle({
                         <ToggleGroupItem
                             value={mode}
                             aria-label={name}
-                            className="size-8 px-0"
+                            className={cn(
+                                'size-8 px-0',
+                                'data-[state=on]:bg-muted data-[state=on]:text-foreground',
+                                'data-[state=on]:hover:bg-muted data-[state=on]:hover:text-foreground',
+                            )}
                         >
                             <Icon aria-hidden="true" />
                         </ToggleGroupItem>

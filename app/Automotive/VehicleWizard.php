@@ -21,7 +21,7 @@ use Illuminate\Validation\ValidationException;
  * and prices become Site Offers. Nothing syncs afterwards. Callers authorize the actor and
  * resolve every row inside the current Workspace before calling.
  *
- * @phpstan-type Draft array{series: string, year?: int|null, custom_name: string|null, colors: list<string>, gallery: list<string>, catalog_image: bool, primary_angle: MediaAngle|null, uploads: list<UploadedFile>, custom_colors?: list<array{name: string, hex: string|null, position: int|null, photo: UploadedFile}>, offers: list<array{equipment: string, price_minor: int|null, rrp_minor: int|null}>}
+ * @phpstan-type Draft array{series: string, year?: int|null, slug?: string|null, custom_name: string|null, colors: list<string>, gallery: list<string>, catalog_image: bool, primary_angle: MediaAngle|null, uploads: list<UploadedFile>, custom_colors?: list<array{name: string, hex: string|null, position: int|null, photo: UploadedFile}>, offers: list<array{equipment: string, price_minor: int|null, trade_in_minor?: int|null, direct_benefit_minor?: int|null, rrp_minor: int|null}>}
  */
 final class VehicleWizard
 {
@@ -40,6 +40,7 @@ final class VehicleWizard
                 'status' => true,
                 'sort_order' => ((int) $workspace->vehicleLibrary()->max('sort_order')) + 1,
                 'year' => $draft['year'] ?? null,
+                'slug' => $draft['slug'] ?? null,
                 'custom_name' => $draft['custom_name'],
                 'primary_angle' => $draft['primary_angle'],
             ]);
@@ -51,6 +52,8 @@ final class VehicleWizard
                 $row = new WorkspaceVehicleOffer([
                     'catalog_equipment_ref' => $offer['equipment'],
                     'price_minor' => $offer['price_minor'],
+                    'trade_in_minor' => $offer['trade_in_minor'] ?? null,
+                    'direct_benefit_minor' => $offer['direct_benefit_minor'] ?? null,
                     'rrp_minor' => $offer['rrp_minor'],
                     'sort_order' => $position,
                 ]);

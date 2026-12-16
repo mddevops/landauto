@@ -18,14 +18,6 @@ export default function CreateWorkspaceVehicle({
         <>
             <Head title="Добавить в Каталог" />
             <main className="flex min-w-0 flex-1 flex-col">
-                <header className="space-y-1 px-4 pt-4 sm:px-6 sm:pt-6">
-                    <p className="text-sm text-muted-foreground">
-                        Каталог автомобилей
-                    </p>
-                    <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-                        Добавить автомобиль
-                    </h1>
-                </header>
                 <VehicleWizard
                     wizard={wizard}
                     action={store()}
@@ -35,6 +27,7 @@ export default function CreateWorkspaceVehicle({
                     withYear
                     collections={collections}
                     preselectedCollection={preselectedCollection}
+                    heading="Добавить автомобиль"
                 />
             </main>
         </>

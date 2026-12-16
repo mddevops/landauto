@@ -15,7 +15,7 @@ import { show } from '@/routes/workspace/vehicles';
 import type { VehicleCard } from '@/types/catalog';
 
 /**
- * The current page of the vehicles table as cards, three in a row on a wide screen. It reads the
+ * The current page of the vehicles table as cards, four in a row on a wide screen. It reads the
  * same table instance as the table view, so search, filters, pages and the selection bar work
  * identically in both views.
  */
@@ -40,7 +40,7 @@ export function VehicleCardGrid({
 
     return (
         <div className="@container">
-            <ul className="grid gap-4 @md:grid-cols-2 @2xl:grid-cols-3">
+            <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
                 {rows.map((row) => {
                     const vehicle = row.original;
                     const selected = row.getIsSelected();
