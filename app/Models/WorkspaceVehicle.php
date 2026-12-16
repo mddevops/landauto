@@ -29,6 +29,7 @@ use LogicException;
  * @property int $workspace_id
  * @property string $catalog_series_ref
  * @property int|null $year
+ * @property string|null $slug
  * @property string|null $custom_name
  * @property string|null $custom_description
  * @property MediaAngle|null $primary_angle
@@ -37,7 +38,7 @@ use LogicException;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['year', 'custom_name', 'custom_description', 'primary_angle', 'status', 'sort_order'])]
+#[Fillable(['year', 'slug', 'custom_name', 'custom_description', 'primary_angle', 'status', 'sort_order'])]
 #[Hidden(['id', 'workspace_id'])]
 class WorkspaceVehicle extends Model
 {
@@ -97,6 +98,16 @@ class WorkspaceVehicle extends Model
     public function collections(): BelongsToMany
     {
         return $this->belongsToMany(VehicleCollection::class, 'vehicle_collection_items')->withTimestamps();
+    }
+
+    /**
+     * Site copies that were made from this Catalog vehicle (provenance only; never synced).
+     *
+     * @return HasMany<SiteVehicle, $this>
+     */
+    public function siteCopies(): HasMany
+    {
+        return $this->hasMany(SiteVehicle::class, 'source_workspace_vehicle_id');
     }
 
     /**

@@ -22,11 +22,11 @@ enum MediaAngle: string
     public function label(): string
     {
         return match ($this) {
-            self::SideLeft => 'Сбоку, смотрит влево',
-            self::FrontThreeQuarterLeft => '3/4, смотрит влево',
-            self::Front => 'Спереди',
-            self::FrontThreeQuarterRight => '3/4, смотрит вправо',
-            self::SideRight => 'Сбоку, смотрит вправо',
+            self::SideLeft => 'Профиль слева',
+            self::FrontThreeQuarterLeft => 'Три четверти слева',
+            self::Front => 'Фронтальный вид',
+            self::FrontThreeQuarterRight => 'Три четверти справа',
+            self::SideRight => 'Профиль справа',
         };
     }
 

@@ -345,7 +345,11 @@ function OffersEditor({
         Object.fromEntries(
             available.map((offer) => [
                 offer.equipment,
-                { price: offer.price, rrp: offer.rrp },
+                {
+                    price: offer.price,
+                    trade_in: offer.trade_in,
+                    direct_benefit: offer.direct_benefit,
+                },
             ]),
         ),
     );

@@ -42,7 +42,7 @@ test('published catalog listing filters by price query and can be cleared', asyn
     const color = page.getByRole('article', { name: `Цвет ${colorName}` });
     await color
         .getByRole('figure')
-        .filter({ hasText: '3/4, смотрит влево' })
+        .filter({ hasText: 'Три четверти слева' })
         .locator('input[type="file"]')
         .setInputFiles({
             name: 'white.png',

@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { TrimsExplorer } from '@/components/catalog/trims-explorer';
+import { computeRrp } from '@/components/catalog/wizard-form';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -11,12 +12,23 @@ import type {
     Trim,
 } from '@/types/catalog';
 
-export type OfferPrices = Record<string, { price: string; rrp: string }>;
+export type OfferPriceFields = {
+    price: string;
+    trade_in: string;
+    direct_benefit: string;
+};
+
+export type OfferPrices = Record<string, OfferPriceFields>;
+
+const emptyPrices = (): OfferPriceFields => ({
+    price: '',
+    trade_in: '',
+    direct_benefit: '',
+});
 
 /**
- * Pick trims of a Series with optional prices (with and without discount). Errors use the
- * server keys `offers.{position}.price|rrp`, where position follows `selected`. A modification
- * has its own «select all trims» checkbox.
+ * Pick trims of a Series with optional prices. Errors use the server keys
+ * `offers.{position}.price|trade_in|direct_benefit|rrp`, where position follows `selected`.
  */
 export function TrimOfferPicker({
     trims,
@@ -48,7 +60,7 @@ export function TrimOfferPicker({
     return (
         <div className="flex flex-col gap-4">
             {all.length > 0 && (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-muted/40 px-4 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-muted/40 px-3 py-2.5">
                     <div className="flex items-center gap-2">
                         <Checkbox
                             id={`${id}-all`}
@@ -63,12 +75,12 @@ export function TrimOfferPicker({
                                 onSelectedChange(allSelected ? [] : all)
                             }
                         />
-                        <Label htmlFor={`${id}-all`}>
-                            Все модификации и комплектации
+                        <Label htmlFor={`${id}-all`} className="text-sm">
+                            Все комплектации
                         </Label>
                     </div>
                     <Badge variant="secondary" className="tabular-nums">
-                        Выбрано {selected.length} из {all.length}
+                        {selected.length} / {all.length}
                     </Badge>
                 </div>
             )}
@@ -153,12 +165,27 @@ export function offerPayload(
     selected: string[],
     prices: OfferPrices,
     withPrices: boolean,
-): { equipment: string; price: string; rrp: string }[] {
-    return selected.map((equipment) => ({
-        equipment,
-        price: withPrices ? (prices[equipment]?.price ?? '') : '',
-        rrp: withPrices ? (prices[equipment]?.rrp ?? '') : '',
-    }));
+): {
+    equipment: string;
+    price: string;
+    trade_in: string;
+    direct_benefit: string;
+    rrp: string;
+}[] {
+    return selected.map((equipment) => {
+        const value = prices[equipment] ?? emptyPrices();
+        const rrp = withPrices
+            ? computeRrp(value.price, value.trade_in, value.direct_benefit)
+            : '';
+
+        return {
+            equipment,
+            price: withPrices ? value.price : '',
+            trade_in: withPrices ? value.trade_in : '',
+            direct_benefit: withPrices ? value.direct_benefit : '',
+            rrp,
+        };
+    });
 }
 
 function OfferInputs({
@@ -180,10 +207,12 @@ function OfferInputs({
 }) {
     const index = selected.indexOf(equipmentKey);
     const checked = index !== -1;
-    const value = prices[equipmentKey] ?? { price: '', rrp: '' };
-    const priceError = checked ? errors[`offers.${index}.price`] : undefined;
-    const rrpError = checked ? errors[`offers.${index}.rrp`] : undefined;
-    const setPrice = (field: 'price' | 'rrp', next: string) =>
+    const value = prices[equipmentKey] ?? emptyPrices();
+    const rrp = computeRrp(value.price, value.trade_in, value.direct_benefit);
+    const fieldError = (field: string) =>
+        checked ? errors[`offers.${index}.${field}`] : undefined;
+
+    const setField = (field: keyof OfferPriceFields, next: string) =>
         onPricesChange({
             ...prices,
             [equipmentKey]: { ...value, [field]: next },
@@ -194,33 +223,82 @@ function OfferInputs({
     }
 
     return (
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+            <PriceField
+                label="Цена продажи"
+                hint="Максимальная цена перепродажи с учетом всех выгод"
+                ariaLabel={`Цена продажи: ${name}`}
+                value={value.price}
+                error={fieldError('price')}
+                onChange={(next) => setField('price', next)}
+            />
+            <PriceField
+                label="Трейд-ин"
+                hint="Выгода при сдаче автомобиля в трейд-ин"
+                ariaLabel={`Трейд-ин: ${name}`}
+                value={value.trade_in}
+                error={fieldError('trade_in')}
+                onChange={(next) => setField('trade_in', next)}
+            />
+            <PriceField
+                label="Прямая выгода"
+                hint="Доп. скидки, покупка в кредит"
+                ariaLabel={`Прямая выгода: ${name}`}
+                value={value.direct_benefit}
+                error={fieldError('direct_benefit')}
+                onChange={(next) => setField('direct_benefit', next)}
+            />
             <div className="grid gap-1">
+                <Label className="text-xs text-muted-foreground">РРЦ</Label>
                 <Input
-                    inputMode="numeric"
-                    autoComplete="off"
-                    placeholder="Цена со скидкой, ₽"
-                    aria-label={`Цена со скидкой: ${name}`}
-                    aria-invalid={Boolean(priceError)}
-                    value={value.price}
-                    onChange={(event) => setPrice('price', event.target.value)}
-                    className="h-8 sm:w-40"
+                    readOnly
+                    tabIndex={-1}
+                    value={rrp}
+                    placeholder="Автоматически"
+                    aria-label={`РРЦ: ${name}`}
+                    className="h-8 bg-muted/50"
                 />
-                <InputError message={priceError} />
+                <p className="text-[10px] leading-snug text-muted-foreground">
+                    Цена + трейд-ин + прямая выгода
+                </p>
+                <InputError message={fieldError('rrp')} />
             </div>
-            <div className="grid gap-1">
-                <Input
-                    inputMode="numeric"
-                    autoComplete="off"
-                    placeholder="Без скидки, ₽"
-                    aria-label={`Цена без скидки: ${name}`}
-                    aria-invalid={Boolean(rrpError)}
-                    value={value.rrp}
-                    onChange={(event) => setPrice('rrp', event.target.value)}
-                    className="h-8 sm:w-36"
-                />
-                <InputError message={rrpError} />
-            </div>
+        </div>
+    );
+}
+
+function PriceField({
+    label,
+    hint,
+    ariaLabel,
+    value,
+    error,
+    onChange,
+}: {
+    label: string;
+    hint: string;
+    ariaLabel: string;
+    value: string;
+    error?: string;
+    onChange: (value: string) => void;
+}) {
+    return (
+        <div className="grid gap-1">
+            <Label className="text-xs text-muted-foreground">{label}</Label>
+            <Input
+                inputMode="numeric"
+                autoComplete="off"
+                placeholder="₽"
+                aria-label={ariaLabel}
+                aria-invalid={Boolean(error)}
+                value={value}
+                onChange={(event) => onChange(event.target.value)}
+                className="h-8"
+            />
+            <p className="text-[10px] leading-snug text-muted-foreground">
+                {hint}
+            </p>
+            <InputError message={error} />
         </div>
     );
 }

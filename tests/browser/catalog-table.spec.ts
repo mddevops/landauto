@@ -31,7 +31,7 @@ test('catalog table: collections panel, filters, selection actions and cleanup',
         .click();
 
     // Direction as radio cards; an own colour needs a name and a photo.
-    await page.getByRole('radio', { name: /3\/4, смотрит вправо/ }).check();
+    await page.getByRole('radio', { name: /Три четверти справа/ }).check();
     await page.getByRole('button', { name: 'Добавить цвет' }).click();
     await expect(page.getByRole('button', { name: 'Далее' })).toBeDisabled();
     await page.getByLabel('Название цвета').fill('Тестовый зелёный');

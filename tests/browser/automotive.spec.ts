@@ -10,7 +10,7 @@ const png = Buffer.from(
     'base64',
 );
 
-const ANGLE = '3/4, смотрит влево';
+const ANGLE = 'Три четверти слева';
 
 async function login(page: Page, email: string, password: string) {
     await page.goto('/login');

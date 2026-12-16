@@ -1,7 +1,9 @@
 import { Link, router, useForm } from '@inertiajs/react';
-import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
+import type { PendingVisit } from '@inertiajs/core';
+import { ArrowLeft, ArrowRight, Check, ChevronRight } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import { toast } from 'sonner';
 import {
     GenerationList,
     MarkGrid,
@@ -15,10 +17,14 @@ import type { OfferPrices } from '@/components/catalog/trim-offer-picker';
 import {
     allEquipmentKeys,
     photoDefaults,
-    previewPhoto,
+    resolvePreviewColor,
     seriesYears,
 } from '@/components/catalog/wizard-form';
-import type { Picked, WizardForm } from '@/components/catalog/wizard-form';
+import type {
+    CustomColor,
+    Picked,
+    WizardForm,
+} from '@/components/catalog/wizard-form';
 import {
     customColorsIncomplete,
     PhotoStep,
@@ -49,6 +55,63 @@ const FIELD_STEP: [RegExp, number][] = [
     [/^(custom_name|collections|year)/, 5],
 ];
 
+const LEAVE_TOAST_ID = 'vehicle-wizard-leave';
+
+/** Catalog browse / partial reload — stay on create, never ask to leave. */
+function isWizardInternalVisit(visit: PendingVisit): boolean {
+    if (visit.prefetch) {
+        return true;
+    }
+
+    // Mark → model → body: router.get(..., { only, preserveState, replace })
+    if (visit.preserveState && visit.only.length > 0) {
+        return true;
+    }
+
+    const nextPath = visit.url.pathname;
+    const currentPath = window.location.pathname;
+
+    if (nextPath === currentPath) {
+        return true;
+    }
+
+    return (
+        nextPath.endsWith('/vehicles/create') &&
+        currentPath.endsWith('/vehicles/create')
+    );
+}
+
+function askLeaveConfirm(onConfirm: () => void): void {
+    toast.warning('Все введённые данные будут потеряны', {
+        id: LEAVE_TOAST_ID,
+        description: 'Продолжить выход из мастера?',
+        position: 'top-left',
+        duration: Infinity,
+        closeButton: true,
+        action: {
+            label: 'Да',
+            onClick: onConfirm,
+        },
+        cancel: {
+            label: 'Нет',
+            onClick: () => undefined,
+        },
+    });
+}
+
+function resumeVisit(visit: PendingVisit): void {
+    router.visit(visit.url, {
+        method: visit.method,
+        data: visit.data,
+        replace: visit.replace,
+        preserveScroll: visit.preserveScroll,
+        preserveState: visit.preserveState,
+        only: visit.only,
+        except: visit.except,
+        headers: visit.headers,
+    });
+}
+
 function readQuery(): Query {
     const params = new URLSearchParams(window.location.search);
 
@@ -66,6 +129,77 @@ function defaultYear(picked: Picked): string {
     return years.length > 0 ? String(years[0]) : '';
 }
 
+const STEP_PROMPTS = [
+    'Выберите марку',
+    'Выберите модель',
+    'Выберите кузов',
+    'Выберите направление и цвета',
+    'Выберите комплектации',
+    'Проверьте и добавьте',
+] as const;
+
+/** Chosen catalog path plus the prompt for the current step under the H1. */
+function selectionPath(
+    wizard: WizardProps,
+    query: Query,
+    picked: Picked | null,
+    step: number,
+): string[] {
+    const chosen: string[] = [];
+    const mark =
+        wizard.models?.mark ??
+        wizard.marks.find((item) => item.url === query.mark) ??
+        picked?.series.mark ??
+        null;
+
+    if (mark) {
+        chosen.push(mark.name);
+    }
+
+    const model =
+        wizard.generations?.model ??
+        wizard.models?.items.find((item) => item.url === query.model) ??
+        picked?.series.model ??
+        null;
+
+    if (model) {
+        chosen.push(model.name);
+    }
+
+    if (picked) {
+        const body = [picked.series.generation.name, picked.series.name]
+            .filter(Boolean)
+            .join(' ');
+        chosen.push(body || picked.series.title);
+    }
+
+    const prompt = STEP_PROMPTS[step] ?? STEP_PROMPTS[STEP_PROMPTS.length - 1];
+
+    if (step <= 2) {
+        return [...chosen.slice(0, step), prompt];
+    }
+
+    return [...chosen, prompt];
+}
+
+function useObjectUrl(file: File | null): string | null {
+    const url = useMemo(
+        () => (file ? URL.createObjectURL(file) : null),
+        [file],
+    );
+
+    useEffect(
+        () => () => {
+            if (url) {
+                URL.revokeObjectURL(url);
+            }
+        },
+        [url],
+    );
+
+    return url;
+}
+
 /**
  * Add-vehicle wizard (ADR-010) for the customer Catalog and Sites. Steps 1–3 browse the
  * catalog through partial reloads; photos, trims and prices are collected client-side and
@@ -81,6 +215,8 @@ export function VehicleWizard({
     taken = [],
     collections,
     preselectedCollection = null,
+    heading,
+    eyebrow,
 }: {
     wizard: WizardProps;
     action: RouteDefinition<'post'>;
@@ -92,6 +228,8 @@ export function VehicleWizard({
     taken?: string[];
     collections?: VehicleCollection[];
     preselectedCollection?: string | null;
+    heading?: string;
+    eyebrow?: string;
 }) {
     const initialQuery = useMemo(readQuery, []);
     const [query, setQuery] = useState<Query>(initialQuery);
@@ -103,6 +241,12 @@ export function VehicleWizard({
     const [selected, setSelected] = useState<string[]>(() =>
         wizard.picked ? allEquipmentKeys(wizard.picked) : [],
     );
+    /**
+     * Custom colour Files must stay outside Inertia useForm: string-key setData
+     * cloneDeep's the whole form and drops File instances.
+     */
+    const [customColors, setCustomColors] = useState<CustomColor[]>([]);
+    const bypassLeaveGuard = useRef(false);
     const form = useForm<WizardForm>({
         series: wizard.picked?.series.ref ?? '',
         year: wizard.picked ? defaultYear(wizard.picked) : '',
@@ -124,6 +268,54 @@ export function VehicleWizard({
     });
     const picked = wizard.picked;
     const top = useRef<HTMLDivElement>(null);
+    const path = selectionPath(wizard, query, picked, step);
+    const hasProgressRef = useRef(false);
+
+    const hasProgress =
+        step > 0 ||
+        customColors.length > 0 ||
+        form.data.custom_name.trim() !== '' ||
+        form.data.collections.length > 0 ||
+        Object.keys(prices).length > 0;
+
+    hasProgressRef.current = hasProgress;
+
+    useEffect(() => {
+        const onBeforeUnload = (event: BeforeUnloadEvent) => {
+            if (!hasProgressRef.current || bypassLeaveGuard.current) {
+                return;
+            }
+
+            event.preventDefault();
+        };
+
+        window.addEventListener('beforeunload', onBeforeUnload);
+
+        const removeBefore = router.on('before', (event) => {
+            if (bypassLeaveGuard.current || !hasProgressRef.current) {
+                return;
+            }
+
+            const visit = event.detail.visit;
+
+            if (isWizardInternalVisit(visit)) {
+                return;
+            }
+
+            // Async toast — block navigation until the user confirms.
+            event.preventDefault();
+            askLeaveConfirm(() => {
+                bypassLeaveGuard.current = true;
+                resumeVisit(visit);
+            });
+        });
+
+        return () => {
+            window.removeEventListener('beforeunload', onBeforeUnload);
+            removeBefore();
+            toast.dismiss(LEAVE_TOAST_ID);
+        };
+    }, []);
 
     const go = (next: number) => {
         setStep(next);
@@ -174,6 +366,7 @@ export function VehicleWizard({
                     year: defaultYear(value),
                     ...photoDefaults(value),
                 }));
+                setCustomColors([]);
                 setSelected(allEquipmentKeys(value));
                 setPrices({});
             },
@@ -182,8 +375,9 @@ export function VehicleWizard({
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
+        bypassLeaveGuard.current = true;
         form.transform((data) => {
-            const { year, custom_colors: customColors, ...rest } = data;
+            const { year, custom_colors: _ignored, ...rest } = data;
 
             return {
                 ...rest,
@@ -202,6 +396,7 @@ export function VehicleWizard({
         form.submit(action, {
             forceFormData: true,
             onError: (errors) => {
+                bypassLeaveGuard.current = false;
                 const first = Object.keys(errors)[0] ?? '';
                 const target = FIELD_STEP.find(([pattern]) =>
                     pattern.test(first),
@@ -210,6 +405,9 @@ export function VehicleWizard({
                 if (target) {
                     go(target[1]);
                 }
+            },
+            onCancel: () => {
+                bypassLeaveGuard.current = false;
             },
         });
     };
@@ -225,66 +423,111 @@ export function VehicleWizard({
     const photoCount =
         form.data.colors.length +
         form.data.gallery.length +
-        form.data.custom_colors.length;
-    const customIncomplete =
-        step === 3 && customColorsIncomplete(form.data.custom_colors);
+        customColors.length;
+    const customIncomplete = step === 3 && customColorsIncomplete(customColors);
     const angleLabel =
         wizard.angles.find((angle) => angle.value === form.data.primary_angle)
             ?.label ?? '';
-    const preview = picked ? previewPhoto(picked, form.data) : null;
+    const resolvedPreview = picked
+        ? resolvePreviewColor(picked, form.data, null, customColors)
+        : null;
+    const customPreviewFile =
+        resolvedPreview?.kind === 'custom' ? resolvedPreview.file : null;
+    const customPreviewUrl = useObjectUrl(customPreviewFile);
+    const preview =
+        resolvedPreview === null
+            ? null
+            : resolvedPreview.kind === 'custom'
+              ? customPreviewUrl
+                  ? {
+                        url: customPreviewUrl,
+                        real: true as const,
+                    }
+                  : null
+              : {
+                    url: resolvedPreview.url,
+                    real: resolvedPreview.kind === 'library',
+                };
 
     return (
         <form onSubmit={submit} className="flex min-w-0 flex-1 flex-col">
             <div ref={top} className="scroll-mt-4" />
+            {(heading || eyebrow) && (
+                <header className="space-y-1 px-4 pt-4 sm:px-6 sm:pt-6">
+                    {eyebrow && (
+                        <p className="truncate text-sm text-muted-foreground">
+                            {eyebrow}
+                        </p>
+                    )}
+                    {heading && (
+                        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+                            {heading}
+                        </h1>
+                    )}
+                    <p
+                        className="flex flex-wrap items-center gap-1 pt-1 text-sm text-muted-foreground"
+                        aria-label="Шаг выбора"
+                    >
+                        {path.map((part, index) => (
+                            <span
+                                key={`${part}-${index}`}
+                                className="inline-flex items-center gap-1"
+                            >
+                                {index > 0 && (
+                                    <ChevronRight
+                                        className="size-3.5 shrink-0 opacity-60"
+                                        aria-hidden="true"
+                                    />
+                                )}
+                                <span
+                                    className={cn(
+                                        index === path.length - 1 &&
+                                            'font-medium text-foreground',
+                                    )}
+                                >
+                                    {part}
+                                </span>
+                            </span>
+                        ))}
+                    </p>
+                </header>
+            )}
             <Stepper step={step} canOpen={canOpen} onOpen={go} />
 
             <div className="flex flex-1 flex-col gap-6 p-4 sm:p-6">
                 {step === 0 && (
-                    <StepShell
-                        title="Выберите марку"
-                        description="Начните вводить название, отфильтруйте по стране или выберите из популярных."
-                    >
-                        <MarkGrid
-                            marks={wizard.marks}
-                            selected={(mark) => mark.url === query.mark}
-                            onSelect={(mark) =>
-                                mark.url === query.mark && wizard.models
-                                    ? go(1)
-                                    : browse({ mark: mark.url }, ['models'], 1)
-                            }
-                        />
-                    </StepShell>
+                    <MarkGrid
+                        marks={wizard.marks}
+                        selected={(mark) => mark.url === query.mark}
+                        onSelect={(mark) =>
+                            mark.url === query.mark && wizard.models
+                                ? go(1)
+                                : browse({ mark: mark.url }, ['models'], 1)
+                        }
+                    />
                 )}
 
                 {step === 1 && wizard.models && (
-                    <StepShell
-                        title={`Модель ${wizard.models.mark.name}`}
-                        description="Выберите модель. Можно отфильтровать по году выпуска."
-                    >
-                        <ModelGrid
-                            models={wizard.models.items}
-                            selected={(model) => model.url === query.model}
-                            onSelect={(model) =>
-                                model.url === query.model && wizard.generations
-                                    ? go(2)
-                                    : browse(
-                                          {
-                                              mark: query.mark,
-                                              model: model.url,
-                                          },
-                                          ['generations'],
-                                          2,
-                                      )
-                            }
-                        />
-                    </StepShell>
+                    <ModelGrid
+                        models={wizard.models.items}
+                        selected={(model) => model.url === query.model}
+                        onSelect={(model) =>
+                            model.url === query.model && wizard.generations
+                                ? go(2)
+                                : browse(
+                                      {
+                                          mark: query.mark,
+                                          model: model.url,
+                                      },
+                                      ['generations'],
+                                      2,
+                                  )
+                        }
+                    />
                 )}
 
                 {step === 2 && wizard.generations && (
-                    <StepShell
-                        title={`Поколение и кузов ${wizard.generations.model.name}`}
-                        description="Значки показывают, сколько цветов и фото уже есть в медиатеке."
-                    >
+                    <div className="flex flex-col gap-3">
                         <GenerationList
                             generations={wizard.generations.items}
                             showMedia
@@ -299,12 +542,12 @@ export function VehicleWizard({
                             onSelect={(series) => pickSeries(series.ref)}
                         />
                         {taken.length > 0 && (
-                            <p className="text-xs text-muted-foreground">
+                            <p className="mx-auto max-w-4xl text-xs text-muted-foreground">
                                 Кузова, которые уже есть на сайте, недоступны
                                 для выбора.
                             </p>
                         )}
-                    </StepShell>
+                    </div>
                 )}
 
                 {step === 3 && picked && (
@@ -313,6 +556,8 @@ export function VehicleWizard({
                         angles={wizard.angles}
                         data={form.data}
                         setData={form.setData}
+                        customColors={customColors}
+                        onCustomColorsChange={setCustomColors}
                         errors={form.errors as Record<string, string>}
                     />
                 )}
@@ -322,8 +567,8 @@ export function VehicleWizard({
                         title="Комплектации и цены"
                         description={
                             withPrices
-                                ? 'По умолчанию выбраны все комплектации. Уберите лишние и при желании укажите цены — иначе будет «Цена по запросу».'
-                                : 'По умолчанию выбраны все комплектации. Уберите лишние. Цены укажет сотрудник с правом на цены.'
+                                ? 'По умолчанию выбраны все. Уберите лишние и укажите цены — иначе будет «Цена по запросу».'
+                                : 'По умолчанию выбраны все. Уберите лишние. Цены укажет сотрудник с правом на цены.'
                         }
                     >
                         <TrimOfferPicker
@@ -345,6 +590,7 @@ export function VehicleWizard({
                         picked={picked}
                         data={form.data}
                         setData={form.setData}
+                        customColors={customColors}
                         errors={form.errors as Record<string, string>}
                         selected={selected}
                         prices={prices}
@@ -387,12 +633,30 @@ export function VehicleWizard({
                 ) : (
                     <p className="flex-1 text-sm text-muted-foreground">
                         Шаг {step + 1} из {STEPS.length}
+                        {path.length > 0 ? ` · ${path.join(' · ')}` : ''}
                     </p>
                 )}
                 <div className="flex gap-2">
                     {step === 0 ? (
                         <Button type="button" variant="outline" asChild>
-                            <Link href={cancelHref}>Отмена</Link>
+                            <Link
+                                href={cancelHref}
+                                onClick={(event) => {
+                                    if (!hasProgress) {
+                                        bypassLeaveGuard.current = true;
+
+                                        return;
+                                    }
+
+                                    event.preventDefault();
+                                    askLeaveConfirm(() => {
+                                        bypassLeaveGuard.current = true;
+                                        router.visit(cancelHref);
+                                    });
+                                }}
+                            >
+                                Отмена
+                            </Link>
                         </Button>
                     ) : (
                         <Button

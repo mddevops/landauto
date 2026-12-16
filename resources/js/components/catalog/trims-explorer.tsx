@@ -5,12 +5,12 @@ import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
+    Sheet,
+    SheetContent,
+    SheetDescription,
+    SheetHeader,
+    SheetTitle,
+} from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
 import type {
     CharacteristicSection,
@@ -27,7 +27,7 @@ type DetailsState =
 /**
  * Modifications of a Series with their trims, as on the auto.ru series page. Options and
  * characteristics are loaded on demand through partial reloads of the `options` /
- * `characteristics` props.
+ * `characteristics` props and shown in a side sheet (same pattern as stock «Опции»).
  */
 export function TrimsExplorer({
     trims,
@@ -110,6 +110,7 @@ export function TrimsExplorer({
                             </div>
                             {characteristics !== undefined && (
                                 <Button
+                                    type="button"
                                     variant="ghost"
                                     size="sm"
                                     className="self-start sm:self-center"
@@ -141,6 +142,7 @@ export function TrimsExplorer({
                                         </span>
                                         {equipment.options_count > 0 && (
                                             <Button
+                                                type="button"
                                                 variant="link"
                                                 size="sm"
                                                 className="h-auto px-1 text-muted-foreground"
@@ -167,28 +169,30 @@ export function TrimsExplorer({
                 ))}
             </div>
 
-            <Dialog
+            <Sheet
                 open={details !== null}
                 onOpenChange={(value) => !value && setDetails(null)}
             >
-                <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
-                    <DialogHeader>
-                        <DialogTitle>{details?.title}</DialogTitle>
-                        <DialogDescription>
-                            {details?.subtitle}
-                        </DialogDescription>
-                    </DialogHeader>
-                    {loading ? (
-                        <div className="flex justify-center py-10">
-                            <Spinner />
-                        </div>
-                    ) : details?.kind === 'options' ? (
-                        <OptionsList sections={options} />
-                    ) : (
-                        <CharacteristicsList sections={characteristics ?? []} />
-                    )}
-                </DialogContent>
-            </Dialog>
+                <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-xl">
+                    <SheetHeader className="border-b px-4 py-4 pr-12 text-left">
+                        <SheetTitle>{details?.title}</SheetTitle>
+                        <SheetDescription>{details?.subtitle}</SheetDescription>
+                    </SheetHeader>
+                    <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+                        {loading ? (
+                            <div className="flex justify-center py-10">
+                                <Spinner />
+                            </div>
+                        ) : details?.kind === 'options' ? (
+                            <OptionsList sections={options} />
+                        ) : (
+                            <CharacteristicsList
+                                sections={characteristics ?? []}
+                            />
+                        )}
+                    </div>
+                </SheetContent>
+            </Sheet>
         </>
     );
 }
@@ -269,12 +273,16 @@ export function CharacteristicsList({
                         {section.items.map((item) => (
                             <div
                                 key={item.label}
-                                className="flex justify-between gap-4 py-1.5"
+                                className="flex items-start justify-between gap-3 py-1.5"
                             >
-                                <dt className="text-muted-foreground">
-                                    {item.label}
+                                <dt className="flex min-w-0 items-start gap-2 text-muted-foreground">
+                                    <CircleCheck
+                                        className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+                                        aria-hidden="true"
+                                    />
+                                    <span>{item.label}</span>
                                 </dt>
-                                <dd className="text-right font-medium">
+                                <dd className="shrink-0 text-right font-medium">
                                     {item.value}
                                 </dd>
                             </div>
@@ -282,6 +290,13 @@ export function CharacteristicsList({
                     </dl>
                 </section>
             ))}
+            <p className="flex items-center gap-1 border-t pt-3 text-xs text-muted-foreground">
+                <CircleCheck
+                    className="size-3.5 text-emerald-600 dark:text-emerald-400"
+                    aria-hidden="true"
+                />
+                Есть у этой модификации
+            </p>
         </div>
     );
 }

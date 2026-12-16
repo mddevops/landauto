@@ -118,7 +118,7 @@ export function DataTable<TData extends object>({
             data-scroll-start={scrolled.start || undefined}
             data-scroll-end={scrolled.end || undefined}
             className={cn(
-                'group/data-table @container/data-table relative w-full overflow-auto rounded-md border',
+                'group/data-table @container/data-table relative w-full overflow-auto rounded-md',
                 className,
             )}
             {...props}

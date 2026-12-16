@@ -68,11 +68,13 @@ function UsersTable({ users }: { users: PlatformUser[] }) {
             <DataTableToolbar table={table}>
                 <DataTableSearch table={table} messages={ruTableMessages} />
             </DataTableToolbar>
-            <DataTable
-                table={table}
-                messages={ruTableMessages}
-                className="max-h-[640px]"
-            />
+            <div className="overflow-hidden rounded-md border">
+                <DataTable
+                    table={table}
+                    messages={ruTableMessages}
+                    className="max-h-[640px]"
+                />
+            </div>
             <DataTablePagination table={table} messages={ruTableMessages} />
         </div>
     );

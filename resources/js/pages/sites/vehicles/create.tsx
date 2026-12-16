@@ -20,14 +20,6 @@ export default function CreateVehicle({
         <>
             <Head title={`Добавить автомобиль — ${site.name}`} />
             <main className="flex min-w-0 flex-1 flex-col">
-                <header className="space-y-1 px-4 pt-4 sm:px-6 sm:pt-6">
-                    <p className="truncate text-sm text-muted-foreground">
-                        {site.name}
-                    </p>
-                    <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-                        Добавить автомобиль
-                    </h1>
-                </header>
                 <VehicleWizard
                     wizard={wizard}
                     action={store(site.public_id)}
@@ -35,6 +27,8 @@ export default function CreateVehicle({
                     destination={`на сайт «${site.name}»`}
                     withPrices={can.editPrices}
                     taken={taken}
+                    eyebrow={site.name}
+                    heading="Добавить автомобиль"
                 />
             </main>
         </>

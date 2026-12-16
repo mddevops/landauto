@@ -1,4 +1,5 @@
-import { Check, CirclePlus } from 'lucide-react';
+import { Check, CirclePlus, XCircle } from 'lucide-react';
+import type { MouseEvent, KeyboardEvent } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -68,7 +69,34 @@ export function FacetedFilter({
                     size="sm"
                     className={cn('border-dashed', className)}
                 >
-                    <CirclePlus aria-hidden="true" />
+                    {chosen.length > 0 ? (
+                        <span
+                            role="button"
+                            tabIndex={0}
+                            aria-label={`Сбросить фильтр: ${label}`}
+                            className="rounded-sm opacity-70 transition-opacity hover:opacity-100"
+                            onClick={(event: MouseEvent) => {
+                                event.preventDefault();
+                                event.stopPropagation();
+                                onChange([]);
+                            }}
+                            onKeyDown={(event: KeyboardEvent) => {
+                                if (
+                                    event.key === 'Enter' ||
+                                    event.key === ' '
+                                ) {
+                                    event.preventDefault();
+                                    event.stopPropagation();
+                                    onChange([]);
+                                }
+                            }}
+                            onPointerDown={(event) => event.stopPropagation()}
+                        >
+                            <XCircle className="size-4" aria-hidden="true" />
+                        </span>
+                    ) : (
+                        <CirclePlus aria-hidden="true" />
+                    )}
                     {label}
                     {chosen.length > 0 && (
                         <>
@@ -129,13 +157,13 @@ export function FacetedFilter({
                                         <span
                                             aria-hidden="true"
                                             className={cn(
-                                                'flex size-4 shrink-0 items-center justify-center rounded-sm border border-primary',
+                                                'flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-primary',
                                                 active
-                                                    ? 'bg-primary text-primary-foreground'
+                                                    ? 'bg-primary'
                                                     : 'opacity-60 [&_svg]:invisible',
                                             )}
                                         >
-                                            <Check className="size-3" />
+                                            <Check className="size-3 text-white" />
                                         </span>
                                         <span className="truncate">
                                             {option.label}

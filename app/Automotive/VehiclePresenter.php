@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Collection as EloquentCollection;
  * Browser-safe view models of customer vehicles (customer Catalog and Sites): list cards with a
  * cover photo and the vehicle page with editable colours, gallery and trims.
  *
- * @phpstan-type Card array{public_id: string, title: string, custom_name: string|null, mark: array{url: string, name: string, logo: string|null}|null, model: array{url: string, name: string}|null, generation: string|null, series: string|null, years: string|null, year: int|null, status: bool, sort_order: int, cover: string|null, photo: string|null, direction: array{value: string, label: string}|null, swatches: list<array{name: string, hex: string|null}>, colors: list<array{name: string, hex: string|null, photo: string|null}>, trims: list<array{name: string, equipment: string, modification: string, modification_key: string}>, photos_count: int, offers_count: int, price_from: string|null, catalog_available: bool, collections: list<string>}
+ * @phpstan-type Card array{public_id: string, title: string, custom_name: string|null, mark: array{url: string, name: string, logo: string|null}|null, model: array{url: string, name: string}|null, generation: string|null, series: string|null, years: string|null, year: int|null, status: bool, sort_order: int, cover: string|null, photo: string|null, direction: array{value: string, label: string}|null, swatches: list<array{name: string, hex: string|null}>, colors: list<array{name: string, hex: string|null, photo: string|null}>, trims: list<array{name: string, equipment: string, modification: string, modification_key: string}>, photos_count: int, offers_count: int, price_from: string|null, catalog_available: bool, collections: list<string>, sites: list<array{public_id: string, name: string}>}
  */
 final class VehiclePresenter
 {
@@ -45,7 +45,7 @@ final class VehiclePresenter
         $vehicles->loadMissing(['colors', 'photos', 'offers']);
 
         if ($vehicles->first() instanceof WorkspaceVehicle) {
-            $vehicles->loadMissing('collections');
+            $vehicles->loadMissing(['collections', 'siteCopies.site:id,public_id,name']);
         }
 
         $series = $this->catalog->seriesByRefs($vehicles->map(fn (WorkspaceVehicle|SiteVehicle $vehicle): string => $vehicle->catalog_series_ref)->all());
@@ -76,6 +76,17 @@ final class VehiclePresenter
                 'catalog_available' => $found !== null,
                 'collections' => $vehicle instanceof WorkspaceVehicle
                     ? array_values($vehicle->collections->pluck('public_id')->map(fn ($id): string => (string) $id)->all())
+                    : [],
+                'sites' => $vehicle instanceof WorkspaceVehicle
+                    ? array_values($vehicle->siteCopies
+                        ->filter(fn (SiteVehicle $copy): bool => $copy->site !== null)
+                        ->map(fn (SiteVehicle $copy): array => [
+                            'public_id' => $copy->site->public_id,
+                            'name' => $copy->site->name,
+                        ])
+                        ->unique('public_id')
+                        ->values()
+                        ->all())
                     : [],
             ];
         })->all());
@@ -122,7 +133,7 @@ final class VehiclePresenter
     /**
      * Default trims of a customer Catalog vehicle with prices as form inputs.
      *
-     * @return list<array{public_id: string, equipment: string, name: string, modification: string, summary: string, available: bool, price: string, rrp: string, price_label: string|null}>
+     * @return list<array{public_id: string, equipment: string, name: string, modification: string, summary: string, available: bool, price: string, trade_in: string, direct_benefit: string, rrp: string, price_label: string|null}>
      */
     public function catalogOffers(WorkspaceVehicle $vehicle): array
     {
@@ -133,6 +144,8 @@ final class VehiclePresenter
             'public_id' => $offer->public_id,
             ...$this->equipmentLabel($resolved, $offer->catalog_equipment_ref),
             'price' => $offer->price_minor === null ? '' : Money::toInput($offer->price_minor, $offer->currency),
+            'trade_in' => $offer->trade_in_minor === null ? '' : Money::toInput($offer->trade_in_minor, $offer->currency),
+            'direct_benefit' => $offer->direct_benefit_minor === null ? '' : Money::toInput($offer->direct_benefit_minor, $offer->currency),
             'rrp' => $offer->rrp_minor === null ? '' : Money::toInput($offer->rrp_minor, $offer->currency),
             'price_label' => $offer->price_minor === null ? null : Money::format($offer->price_minor, $offer->currency),
         ])->all());
